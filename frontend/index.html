@@ -1,0 +1,4159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>TYNOR — Defect Monitor</title>
+<!-- Fonts: tries Google Fonts, falls back to system fonts gracefully -->
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700;800;900&family=Share+Tech+Mono&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet" onerror="console.warn('Google Fonts unavailable - using system fonts')">
+<!-- All libraries served locally - no internet required -->
+
+
+
+
+
+
+
+<style>
+:root {
+  --bg: #060A12; --surface: #0D1520; --surface2: #111D2E; --surface3: #162236;
+  --border: #1E3050; --border2: #243A5E;
+  --accent: #00E5FF; --accent2: #00FF88; --amber: #FFB300; --red: #FF3B30;
+  --text: #E8F4F8; --text2: #7A9BB5; --text3: #3D6080;
+  --green: #00FF88; --green-dim: #003D22;
+  --amber-dim: #3D2A00; --red-dim: #3D0A00;
+  --font-h: 'Barlow Condensed', sans-serif;
+  --font-mono: 'Share Tech Mono', monospace;
+  --font-body: 'Barlow', sans-serif;
+  --r: 3px;
+  --transition: background 0.3s, color 0.3s;
+}
+[data-theme="light"] {
+  --bg: #F0F4F8; --surface: #FFFFFF; --surface2: #E8EEF5; --surface3: #DDE5EF;
+  --border: #C5D5E8; --border2: #9BB5CC;
+  --text: #0D1520; --text2: #3D6080; --text3: #7A9BB5;
+  --surface: #FFFFFF; --surface2: #F0F4F8; --surface3: #E4EDF5;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body, #root { height: 100%; }
+body { background: var(--bg); color: var(--text); font-family: var(--font-body); font-size: 14px; transition: var(--transition); overflow-x: hidden; }
+h1,h2,h3,h4,h5 { font-family: var(--font-h); letter-spacing: 0.05em; text-transform: uppercase; }
+.mono { font-family: var(--font-mono); }
+a { color: var(--accent); text-decoration: none; }
+button { cursor: pointer; font-family: var(--font-h); }
+input, select, textarea { font-family: var(--font-body); }
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+/* Layout */
+.page { min-height: 100vh; background: var(--bg); }
+.grid-bg { background-image: linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px); background-size: 40px 40px; background-position: -1px -1px; }
+.container { max-width: 1400px; margin: 0 auto; padding: 0 16px; }
+
+/* Nav */
+.topnav { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 24px; height: 52px; display: flex; align-items: center; gap: 8px; position: sticky; top: 0; z-index: 100; }
+.topnav .brand { font-family: var(--font-h); font-size: 20px; font-weight: 900; letter-spacing: 0.1em; color: var(--accent); margin-right: 16px; text-transform: uppercase; }
+.topnav .brand span { color: var(--text2); }
+.nav-tab { padding: 0 16px; height: 52px; display: flex; align-items: center; font-family: var(--font-h); font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text2); border: none; background: none; border-bottom: 3px solid transparent; cursor: pointer; transition: color 0.2s, border-color 0.2s; }
+.nav-tab:hover { color: var(--text); }
+.nav-tab.active { color: var(--accent2); border-bottom-color: var(--accent2); }
+.nav-spacer { flex: 1; }
+.theme-btn { width: 36px; height: 36px; border: 1px solid var(--border2); border-radius: var(--r); background: var(--surface2); color: var(--text2); display: flex; align-items: center; justify-content: center; font-size: 16px; transition: all 0.2s; }
+.theme-btn:hover { color: var(--accent); border-color: var(--accent); }
+
+/* Panels */
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); border-left: 3px solid var(--accent); padding: 16px; }
+.panel.amber { border-left-color: var(--amber); }
+.panel.green { border-left-color: var(--green); }
+.panel.red { border-left-color: var(--red); }
+.panel.plain { border-left-width: 1px; }
+.panel-title { font-family: var(--font-h); font-size: 11px; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; color: var(--text2); margin-bottom: 12px; }
+
+/* Stat tile */
+.stat-tile { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 16px; border-left: 3px solid var(--accent); }
+.stat-tile .label { font-family: var(--font-h); font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--text2); }
+.stat-tile .value { font-family: var(--font-mono); font-size: 32px; color: var(--accent); line-height: 1.1; }
+.stat-tile .sub { font-size: 11px; color: var(--text3); margin-top: 4px; }
+
+/* Buttons */
+.btn { height: 36px; padding: 0 16px; border-radius: var(--r); border: 1px solid var(--border2); background: var(--surface2); color: var(--text); font-family: var(--font-h); font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.15s; }
+.btn:hover { border-color: var(--accent); color: var(--accent); }
+.btn.primary { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+.btn.primary:hover { filter: brightness(1.1); }
+.btn.success { background: var(--green); color: var(--bg); border-color: var(--green); }
+.btn.danger { background: transparent; border-color: var(--red); color: var(--red); }
+.btn.danger:hover { background: var(--red-dim); }
+.btn.amber-btn { background: var(--amber); color: var(--bg); border-color: var(--amber); }
+.btn.sm { height: 28px; padding: 0 10px; font-size: 11px; }
+.btn.lg { height: 48px; padding: 0 24px; font-size: 16px; }
+.btn.xl { height: 64px; padding: 0 32px; font-size: 20px; width: 100%; justify-content: center; }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* Forms */
+.field { margin-bottom: 12px; }
+.field label { display: block; font-family: var(--font-h); font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text2); margin-bottom: 5px; }
+.field input, .field select, .field textarea { width: 100%; height: 36px; padding: 0 10px; background: var(--surface2); border: 1px solid var(--border2); border-radius: var(--r); color: var(--text); font-family: var(--font-body); font-size: 13px; outline: none; transition: border-color 0.15s; }
+.field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); }
+.field select { cursor: pointer; }
+.field textarea { height: auto; padding: 8px 10px; resize: vertical; }
+.field input[type=number] { font-family: var(--font-mono); }
+select option { background: var(--surface); }
+
+/* Tables */
+.data-table { width: 100%; border-collapse: collapse; }
+.data-table th { font-family: var(--font-h); font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text2); padding: 8px 12px; border-bottom: 1px solid var(--border); text-align: left; background: var(--surface2); }
+.data-table td { padding: 8px 12px; border-bottom: 1px solid var(--border); font-size: 13px; vertical-align: middle; }
+.data-table tr:hover td { background: var(--surface2); }
+.data-table input { width: 100%; background: var(--surface); border: 1px solid var(--accent); border-radius: var(--r); padding: 4px 8px; color: var(--text); font-family: var(--font-body); font-size: 13px; outline: none; }
+.data-table select { width: 100%; background: var(--surface); border: 1px solid var(--accent); border-radius: var(--r); padding: 4px 8px; color: var(--text); font-size: 13px; outline: none; }
+
+/* Badges */
+.badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: var(--r); font-family: var(--font-h); font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+.badge.green { background: var(--green-dim); color: var(--green); border: 1px solid var(--green); }
+.badge.blue { background: #001A3D; color: #4D9FFF; border: 1px solid #4D9FFF; }
+.badge.amber { background: var(--amber-dim); color: var(--amber); border: 1px solid var(--amber); }
+.badge.red { background: var(--red-dim); color: var(--red); border: 1px solid var(--red); }
+.badge.gray { background: var(--surface2); color: var(--text2); border: 1px solid var(--border2); }
+
+/* LED */
+.led { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+.led.green { background: var(--green); box-shadow: 0 0 6px var(--green); }
+.led.amber { background: var(--amber); box-shadow: 0 0 6px var(--amber); }
+.led.red { background: var(--red); box-shadow: 0 0 6px var(--red); }
+.led.gray { background: var(--text3); }
+
+/* Modal / bottom sheet */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 200; display: flex; align-items: center; justify-content: center; }
+.modal-box { background: var(--surface); border: 1px solid var(--border2); border-radius: var(--r); max-width: 560px; width: 95%; max-height: 90vh; overflow-y: auto; }
+.modal-head { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.modal-head h3 { font-family: var(--font-h); font-size: 16px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+.modal-body { padding: 20px; }
+.modal-foot { padding: 16px 20px; border-top: 1px solid var(--border); display: flex; gap: 8px; justify-content: flex-end; }
+.bottom-sheet { position: fixed; bottom: 0; left: 0; right: 0; background: var(--surface); border-top: 2px solid var(--accent); border-radius: 8px 8px 0 0; z-index: 200; max-height: 85vh; overflow-y: auto; animation: slideUp 0.25s ease; }
+@keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.sheet-handle { width: 40px; height: 4px; background: var(--border2); border-radius: 2px; margin: 10px auto 0; }
+
+/* Home cards */
+.home-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; padding: 32px 0; }
+.home-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); border-left: 4px solid var(--accent); padding: 24px; cursor: pointer; transition: all 0.2s; display: flex; flex-direction: column; gap: 8px; }
+.home-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+.home-card .icon { font-size: 32px; }
+.home-card h2 { font-family: var(--font-h); font-size: 22px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; }
+.home-card p { color: var(--text2); font-size: 13px; line-height: 1.5; }
+
+/* Flash */
+@keyframes flashGreen { 0%,100% { background: var(--surface); } 50% { background: var(--green-dim); } }
+.flash { animation: flashGreen 0.6s ease; }
+
+/* Quick repeat bar */
+.quick-bar { display: flex; gap: 8px; flex-wrap: wrap; padding: 8px; background: var(--surface); border-bottom: 1px solid var(--border); }
+.quick-btn { padding: 6px 12px; border-radius: var(--r); border: 1px solid; font-family: var(--font-h); font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; transition: all 0.15s; }
+.quick-btn.rm { border-color: #3D2A12; color: #B89060; background: #161008; }
+.quick-btn.rm:hover, .quick-btn.rm:active { background: #2A1C08; border-color: #6B4A20; color: #D4AA78; }
+.quick-btn.ip { border-color: #102030; color: #6090A8; background: #080E14; }
+.quick-btn.ip:hover, .quick-btn.ip:active { background: #0C1A28; border-color: #204060; color: #7AAEC8; }
+
+/* Defect type buttons */
+.defect-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 6px; }
+.defect-btn { padding: 8px 10px; border-radius: var(--r); border: 1px solid; font-family: var(--font-h); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-align: center; cursor: pointer; transition: background 0.12s, border-color 0.12s; text-transform: uppercase; }
+.defect-btn.rm { border-color: #3D2A12; color: #B89060; background: #161008; }
+.defect-btn.rm:hover, .defect-btn.rm:active, .defect-btn.rm.selected { background: #2A1C08; border-color: #6B4A20; color: #D4AA78; }
+.defect-btn.ip { border-color: #102030; color: #6090A8; background: #080E14; }
+.defect-btn.ip:hover, .defect-btn.ip:active, .defect-btn.ip.selected { background: #0C1A28; border-color: #204060; color: #7AAEC8; }
+
+/* Zone image */
+.zone-container { position: relative; display: inline-block; user-select: none; }
+.zone-container img { display: block; max-width: 100%; border-radius: var(--r); }
+.zone-svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+.zone-rect { cursor: pointer; opacity: 0.12; transition: opacity 0.2s; }
+.zone-rect:hover { opacity: 0.22; }
+.zone-label { pointer-events: none; fill: white; font-size: 11px; font-family: 'Share Tech Mono', monospace; }
+
+/* Executive cell card */
+.cell-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 16px; border-left: 4px solid var(--border2); }
+.cell-card.good { border-left-color: var(--green); }
+.cell-card.watch { border-left-color: var(--amber); }
+.cell-card.alert { border-left-color: var(--red); }
+.cell-card .hero { font-family: var(--font-mono); font-size: 48px; font-weight: normal; line-height: 1; }
+.cell-card.good .hero { color: var(--green); text-shadow: 0 0 20px var(--green); }
+.cell-card.watch .hero { color: var(--amber); text-shadow: 0 0 20px var(--amber); }
+.cell-card.alert .hero { color: var(--red); text-shadow: 0 0 20px var(--red); }
+.cell-card .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.cell-card .sg-item { }
+.cell-card .sg-label { font-family: var(--font-h); font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text3); }
+.cell-card .sg-val { font-family: var(--font-mono); font-size: 16px; color: var(--text); }
+
+/* Reports */
+.chart-panel { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: var(--r); padding: 16px; }
+
+/* Responsive */
+@media (max-width: 600px) {
+  .topnav { padding: 0 12px; }
+  .home-grid { grid-template-columns: 1fr; }
+}
+
+/* Zone editor */
+.zone-editor-img { max-width: 100%; cursor: crosshair; display: block; }
+.zone-editor-wrap { position: relative; display: inline-block; }
+.drawing-rect { position: absolute; border: 2px dashed var(--accent); background: rgba(0,229,255,0.1); pointer-events: none; }
+
+/* Collapsible */
+.collapsible-head { display: flex; align-items: center; justify-content: space-between; cursor: pointer; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.collapsible-head h4 { font-family: var(--font-h); font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text2); }
+.collapsible-body { padding-top: 12px; }
+
+/* Filter bar */
+.filter-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; padding: 12px 0; }
+.filter-bar .field { margin-bottom: 0; }
+.filter-bar .field label { white-space: nowrap; }
+.filter-bar .field input, .filter-bar .field select { width: auto; min-width: 140px; }
+
+/* Scrollable table container */
+.table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--r); }
+
+/* Shift badge */
+.shift-a { background: var(--green-dim); color: var(--green); border: 1px solid; border-color: var(--green); padding: 2px 8px; border-radius: var(--r); font-family: var(--font-h); font-size: 10px; font-weight: 700; text-transform: uppercase; }
+.shift-b { background: #001A3D; color: #4D9FFF; border: 1px solid #4D9FFF; padding: 2px 8px; border-radius: var(--r); font-family: var(--font-h); font-size: 10px; font-weight: 700; text-transform: uppercase; }
+.shift-both { background: var(--surface2); color: var(--text2); border: 1px solid var(--border2); padding: 2px 8px; border-radius: var(--r); font-family: var(--font-h); font-size: 10px; font-weight: 700; text-transform: uppercase; }
+
+/* Error boundary */
+.error-boundary { padding: 24px; border: 1px solid var(--red); border-radius: var(--r); border-left: 4px solid var(--red); background: var(--red-dim); }
+.error-boundary h3 { font-family: var(--font-h); color: var(--red); margin-bottom: 8px; }
+
+/* Loading */
+.loading { display: flex; align-items: center; justify-content: center; padding: 48px; color: var(--text2); font-family: var(--font-h); font-size: 14px; letter-spacing: 0.1em; text-transform: uppercase; gap: 8px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.spinner { width: 20px; height: 20px; border: 2px solid var(--border2); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+
+/* Exec countdown */
+.countdown { font-family: var(--font-mono); font-size: 13px; color: var(--text3); }
+
+/* Empty state */
+.empty { text-align: center; padding: 48px; color: var(--text3); font-family: var(--font-h); font-size: 14px; letter-spacing: 0.1em; text-transform: uppercase; }
+
+/* Two col */
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 768px) { .two-col { grid-template-columns: 1fr; } }
+
+/* Row actions */
+.row-actions { display: flex; gap: 6px; }
+
+/* Process operator expand */
+.expand-row td { background: var(--surface2); padding: 12px 16px; }
+.op-assign-list { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+/* Toast */
+.toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); background: var(--green); color: var(--bg); padding: 10px 24px; border-radius: var(--r); font-family: var(--font-h); font-size: 14px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; z-index: 9999; animation: toastAnim 2s ease forwards; pointer-events: none; }
+@keyframes toastAnim { 0%,80% { opacity: 1; transform: translateX(-50%) translateY(0); } 100% { opacity: 0; transform: translateX(-50%) translateY(20px); } }
+
+/* Image status dot */
+.img-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.img-dot.has { background: var(--green); }
+.img-dot.none { background: var(--text3); }
+</style>
+<script src="/lib/vendor.bundle.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const {
+  useState,
+  useEffect,
+  useRef,
+  useCallback,
+  useMemo,
+  createContext,
+  useContext
+} = React;
+const {
+  HashRouter,
+  Routes,
+  Route,
+  Link,
+  useNavigate,
+  useLocation
+} = ReactRouterDOM;
+const {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell,
+  Legend
+} = Recharts;
+
+/* ── GLOBAL STATE ── */
+const ThemeCtx = createContext();
+const API = '';
+async function api(path, opts = {}) {
+  const r = await fetch(API + '/api' + path, {
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    ...opts
+  });
+  if (!r.ok) {
+    const e = await r.json().catch(() => ({}));
+    throw new Error(e.error || r.statusText);
+  }
+  return r.json();
+}
+function useApi(path, deps = []) {
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const d = await api(path);
+      setData(d);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [path]);
+  useEffect(() => {
+    if (path) load();
+  }, [path, ...deps]);
+  return {
+    data,
+    loading,
+    error,
+    reload: load
+  };
+}
+
+/* ── ERROR BOUNDARY ── */
+class ErrorBoundary extends React.Component {
+  state = {
+    error: null
+  };
+  static getDerivedStateFromError(e) {
+    return {
+      error: e
+    };
+  }
+  render() {
+    if (this.state.error) return /*#__PURE__*/React.createElement("div", {
+      className: "error-boundary"
+    }, /*#__PURE__*/React.createElement("h3", null, "\u26A0 Module Error"), /*#__PURE__*/React.createElement("p", {
+      style: {
+        fontFamily: 'var(--font-mono)',
+        fontSize: 12,
+        marginBottom: 12
+      }
+    }, this.state.error.message), /*#__PURE__*/React.createElement("button", {
+      className: "btn",
+      onClick: () => this.setState({
+        error: null
+      })
+    }, "\u21BB Retry"));
+    return this.props.children;
+  }
+}
+
+/* ── HELPERS ── */
+function Loading() {
+  return /*#__PURE__*/React.createElement("div", {
+    className: "loading"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "spinner"
+  }), /*#__PURE__*/React.createElement("span", null, "Loading..."));
+}
+function Empty({
+  msg = 'No data'
+}) {
+  return /*#__PURE__*/React.createElement("div", {
+    className: "empty"
+  }, msg);
+}
+function Toast({
+  msg
+}) {
+  return /*#__PURE__*/React.createElement("div", {
+    className: "toast"
+  }, msg);
+}
+function useToast() {
+  const [toast, setToast] = useState(null);
+  const show = msg => {
+    setToast(msg);
+    setTimeout(() => setToast(null), 2000);
+  };
+  return [toast, show];
+}
+function ShiftBadge({
+  shift
+}) {
+  if (shift === 'A') return /*#__PURE__*/React.createElement("span", {
+    className: "shift-a"
+  }, "A");
+  if (shift === 'B') return /*#__PURE__*/React.createElement("span", {
+    className: "shift-b"
+  }, "B");
+  return /*#__PURE__*/React.createElement("span", {
+    className: "shift-both"
+  }, "Both");
+}
+function Confirm({
+  msg,
+  onOk,
+  onCancel
+}) {
+  return /*#__PURE__*/React.createElement("div", {
+    className: "modal-overlay",
+    onClick: onCancel
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "modal-box",
+    onClick: e => e.stopPropagation()
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "modal-head"
+  }, /*#__PURE__*/React.createElement("h3", null, "Confirm")), /*#__PURE__*/React.createElement("div", {
+    className: "modal-body"
+  }, /*#__PURE__*/React.createElement("p", null, msg)), /*#__PURE__*/React.createElement("div", {
+    className: "modal-foot"
+  }, /*#__PURE__*/React.createElement("button", {
+    className: "btn",
+    onClick: onCancel
+  }, "Cancel"), /*#__PURE__*/React.createElement("button", {
+    className: "btn danger",
+    onClick: onOk
+  }, "Confirm Delete"))));
+}
+
+/* ── HOME ── */
+function Home() {
+  const nav = useNavigate();
+  const {
+    theme,
+    toggle
+  } = useContext(ThemeCtx);
+  const cards = [{
+    icon: '📋',
+    title: 'QI Tablet App',
+    desc: 'Quality Inspector defect logging on 7" tablet. Mobile-optimized workflow.',
+    path: '/qi',
+    color: 'var(--accent2)'
+  }, {
+    icon: '📊',
+    title: 'Executive View',
+    desc: 'Real-time floor overview. Cell status, defect rates, live refresh.',
+    path: '/exec',
+    color: 'var(--accent)'
+  }, {
+    icon: '⚙',
+    title: 'Admin Panel',
+    desc: 'Manage floors, cells, operators, products, processes, and defect types.',
+    path: '/admin',
+    color: 'var(--amber)'
+  }, {
+    icon: '📈',
+    title: 'Reports',
+    desc: 'Date-range analysis. Defect charts, operator flags, CSV export.',
+    path: '/reports',
+    color: 'var(--red)'
+  }];
+  return /*#__PURE__*/React.createElement("div", {
+    className: "page grid-bg",
+    style: {
+      minHeight: '100vh'
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      background: 'var(--surface)',
+      borderBottom: '1px solid var(--border)',
+      padding: '0 24px',
+      height: 52,
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between'
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontFamily: 'var(--font-h)',
+      fontSize: 22,
+      fontWeight: 900,
+      letterSpacing: '0.1em',
+      color: 'var(--accent)'
+    }
+  }, "TYNOR ", /*#__PURE__*/React.createElement("span", {
+    style: {
+      color: 'var(--text2)',
+      fontWeight: 400
+    }
+  }, "DEFECT MONITOR")), /*#__PURE__*/React.createElement("button", {
+    className: "btn theme-btn",
+    onClick: toggle
+  }, theme === 'dark' ? '☀' : '🌙')), /*#__PURE__*/React.createElement("div", {
+    className: "container"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "home-grid"
+  }, cards.map(c => /*#__PURE__*/React.createElement("div", {
+    key: c.path,
+    className: "home-card",
+    style: {
+      borderLeftColor: c.color
+    },
+    onClick: () => nav(c.path)
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "icon"
+  }, c.icon), /*#__PURE__*/React.createElement("h2", {
+    style: {
+      color: c.color
+    }
+  }, c.title), /*#__PURE__*/React.createElement("p", null, c.desc), /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginTop: 'auto',
+      paddingTop: 8,
+      fontFamily: 'var(--font-h)',
+      fontSize: 11,
+      letterSpacing: '0.12em',
+      color: c.color,
+      textTransform: 'uppercase'
+    }
+  }, "Open \u2192")))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      padding: '16px 0 32px',
+      color: 'var(--text3)',
+      fontFamily: 'var(--font-h)',
+      fontSize: 11,
+      letterSpacing: '0.1em',
+      textAlign: 'center',
+      textTransform: 'uppercase'
+    }
+  }, "Tynor Stitching Factory \xB7 Quality Management System")));
+}
+
+/* ── QI APP ── */
+function QIApp() {
+  const [screen, setScreen] = useState('login'); // login | product | defects
+  const [session, setSession] = useState(null);
+  const [jobCard, setJobCard] = useState(null);
+  if (screen === 'login') return /*#__PURE__*/React.createElement(QILogin, {
+    onDone: s => {
+      setSession(s);
+      setScreen('product');
+    }
+  });
+  if (screen === 'product') return /*#__PURE__*/React.createElement(QIProduct, {
+    session: session,
+    onDone: jc => {
+      setJobCard(jc);
+      setScreen('defects');
+    },
+    onBack: () => setScreen('login')
+  });
+  if (screen === 'defects') return /*#__PURE__*/React.createElement(QIDefects, {
+    session: session,
+    jobCard: jobCard,
+    onNewJob: () => setScreen('product')
+  });
+  return null;
+}
+function QILogin({
+  onDone
+}) {
+  const {
+    data: floors
+  } = useApi('/floors');
+  const [floorId, setFloorId] = useState('');
+  const [cells, setCells] = useState([]);
+  const [cellId, setCellId] = useState('');
+  const [shift, setShift] = useState('');
+  const [qis, setQis] = useState([]);
+  const [qi, setQi] = useState('');
+  useEffect(() => {
+    if (!floorId) {
+      setCells([]);
+      setCellId('');
+      return;
+    }
+    api('/cells?floor_id=' + floorId).then(setCells).catch(() => {});
+  }, [floorId]);
+  useEffect(() => {
+    api('/operators?is_qi=true').then(setQis).catch(() => {});
+  }, []);
+  function proceed() {
+    if (!cellId || !shift || !qi) return;
+    const qiObj = qis.find(q => q.id === qi);
+    onDone({
+      floor_id: floorId,
+      cell_id: cellId,
+      shift,
+      qi_id: qi,
+      qi_name: qiObj ? qiObj.name : ''
+    });
+  }
+  return /*#__PURE__*/React.createElement("div", {
+    className: "page grid-bg",
+    style: {
+      minHeight: '100vh',
+      display: 'flex',
+      flexDirection: 'column'
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      background: 'var(--surface)',
+      borderBottom: '2px solid var(--accent)',
+      padding: '16px 20px',
+      textAlign: 'center'
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontFamily: 'var(--font-h)',
+      fontSize: 26,
+      fontWeight: 900,
+      letterSpacing: '0.1em',
+      color: 'var(--accent)'
+    }
+  }, "QI LOGIN"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontFamily: 'var(--font-h)',
+      fontSize: 11,
+      letterSpacing: '0.15em',
+      color: 'var(--text2)'
+    }
+  }, "TYNOR DEFECT MONITOR")), /*#__PURE__*/React.createElement("div", {
+    style: {
+      flex: 1,
+      padding: '24px 20px',
+      maxWidth: 480,
+      margin: '0 auto',
+      width: '100%'
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "field"
+  }, /*#__PURE__*/React.createElement("label", null, "Floor"), /*#__PURE__*/React.createElement("select", {
+    value: floorId,
+    onChange: e => {
+      setFloorId(e.target.value);
+      setCellId('');
+    }
+  }, /*#__PURE__*/React.createElement("option", {
+    value: ""
+  }, "\u2014 Select Floor \u2014"), (floors || []).map(f => /*#__PURE__*/React.createElement("option", {
+    key: f.id,
+    value: f.id
+  }, f.name)))), /*#__PURE__*/React.createElement("div", {
+    className: "field"
+  }, /*#__PURE__*/React.createElement("label", null, "Cell"), /*#__PURE__*/React.createElement("select", {
+    value: cellId,
+    onChange: e => setCellId(e.target.value),
+    disabled: !floorId
+  }, /*#__PURE__*/React.createElement("option", {
+    value: ""
+  }, "\u2014 Select Cell \u2014"), cells.map(c => /*#__PURE__*/React.createElement("option", {
+    key: c.id,
+    value: c.id
+  }, c.name)))), /*#__PURE__*/React.createElement("div", {
+    className: "field"
+  }, /*#__PURE__*/React.createElement("label", null, "Shift"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'grid',
+      gridTemplateColumns: '1fr 1fr',
+      gap: 12,
+      marginTop: 4
+    }
+  }, ['A', 'B'].map(s => /*#__PURE__*/React.createElement("button", {
+    key: s,
+    onClick: () => setShift(s),
+    style: {
+      height: 72,
+      fontSize: 36,
+      fontFamily: 'var(--font-h)',
+      fontWeight: 900,
+      border: '2px solid',
+      borderRadius: 3,
+      cursor: 'pointer',
+      transition: 'all 0.15s',
+      borderColor: shift === s ? 'var(--accent2)' : 'var(--border2)',
+      background: shift === s ? 'var(--green-dim)' : 'var(--surface2)',
+      color: shift === s ? 'var(--accent2)' : 'var(--text2)'
+    }
+  }, "SHIFT ", s)))), /*#__PURE__*/React.createElement("div", {
+    className: "field"
+  }, /*#__PURE__*/React.createElement("label", null, "Quality Inspector"), /*#__PURE__*/React.createElement("select", {
+    value: qi,
+    onChange: e => setQi(e.target.value)
+  }, /*#__PURE__*/React.createElement("option", {
+    value: ""
+  }, "\u2014 Select QI \u2014"), qis.map(q => /*#__PURE__*/React.createElement("option", {
+    key: q.id,
+    value: q.id
+  }, q.name, " ", q.employee_code ? `(${q.employee_code})` : '')))), /*#__PURE__*/React.createElement("button", {
+    className: "btn primary xl",
+    onClick: proceed,
+    disabled: !cellId || !shift || !qi,
+    style: {
+      marginTop: 8
+    }
+  }, "START SESSION \u2192")));
+}
+function QIProduct({
+  session,
+  onDone,
+  onBack
+}) {
+  const {
+    data: products
+  } = useApi('/products?cell_id=' + session.cell_id);
+  const [selected, setSelected] = useState('');
+  const [jcNum, setJcNum] = useState('');
+  const [qty, setQty] = useState('');
+  const [loading, setLoading] = useState(false);
+  async function start() {
+    setLoading(true);
+    try {
+      const jc = await api('/job-cards', {
+        method: 'POST',
+        body: JSON.stringify({
+          cell_id: session.cell_id,
+          product_id: selected,
+          qi_id: session.qi_id,
+          shift: session.shift,
+          date: new Date().toISOString().split('T')[0],
+          qty_required: parseInt(qty) || 0
+        })
+      });
+      onDone(jc);
+    } catch (e) {
+      alert(e.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+  return /*#__PURE__*/React.createElement("div", {
+    className: "page",
+    style: {
+      minHeight: '100vh',
+      display: 'flex',
+      flexDirection: 'column'
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      background: 'var(--surface)',
+      borderBottom: '2px solid var(--accent)',
+      padding: '12px 20px',
+      display: 'flex',
+      alignItems: 'center',
+      gap: 12
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    className: "btn sm",
+    onClick: onBack
+  }, "\u2190 Back"), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontFamily: 'var(--font-h)',
+      fontSize: 18,
+      fontWeight: 800,
+      letterSpacing: '0.08em'
+    }
+  }, "SELECT PRODUCT"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontFamily: 'var(--font-h)',
+      fontSize: 10,
+      letterSpacing: '0.12em',
+      color: 'var(--text2)'
+    }
+  }, session.shift === 'A' ? 'SHIFT A' : 'SHIFT B', " \xB7 QI: ", session.qi_name))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      flex: 1,
+      padding: '20px',
+      maxWidth: 600,
+      margin: '0 auto',
+      width: '100%'
+    }
+  }, !products || products.length === 0 ? /*#__PURE__*/React.createElement(Empty, {
+    msg: "No products for this cell"
+  }) : /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'grid',
+      gap: 10,
+      marginBottom: 20
+    }
+  }, products.map(p => /*#__PURE__*/React.createElement("button", {
+    key: p.id,
+    onClick: () => setSelected(p.id),
+    style: {
+      padding: '16px 20px',
+      background: selected === p.id ? 'var(--green-dim)' : 'var(--surface2)',
+      border: '2px solid',
+      borderColor: selected === p.id ? 'var(--accent2)' : 'var(--border)',
+      borderRadius: 3,
+      cursor: 'pointer',
+      display: 'flex',
+      alignItems: 'center',
+      gap: 12,
+      transition: 'all 0.15s'
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      width: 8,
+      height: 8,
+      borderRadius: '50%',
+      background: p._has_image ? 'var(--green)' : 'var(--text3)',
+      display: 'inline-block',
+      flexShrink: 0
+    }
+  }), /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontFamily: 'var(--font-h)',
+      fontSize: 18,
+      fontWeight: 700,
+      letterSpacing: '0.06em',
+      color: selected === p.id ? 'var(--accent2)' : 'var(--text)'
+    }
+  }, p.name)))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'grid',
+      gridTemplateColumns: '1fr 1fr',
+      gap: 10
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "field"
+  }, /*#__PURE__*/React.createElement("label", null, "Job Card No. (optional)"), /*#__PURE__*/React.createElement("input", {
+    value: jcNum,
+    onChange: e => setJcNum(e.target.value),
+    placeholder: "Auto-generated"
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "field"
+  }, /*#__PURE__*/React.createElement("label", null, "Qty Required"), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    value: qty,
+    onChange: e => setQty(e.target.value),
+    placeholder: "0"
+  }))), /*#__PURE__*/React.createElement("button", {
+    className: "btn primary xl",
+    onClick: start,
+    disabled: !selected || loading,
+    style: {
+      marginTop: 8
+    }
+  }, loading ? 'Creating...' : 'START JOB CARD →')));
+}
+
+function QIDefects({ session, jobCard, onNewJob }) {
+  const [product,      setProduct]      = useState(null);
+  const [processes,    setProcesses]    = useState([]);
+  const [operators,    setOperators]    = useState([]);
+  const [defectTypes,  setDefectTypes]  = useState([]);
+  const [recentDefects,setRecentDefects]= useState([]);
+  const [flash,        setFlash]        = useState(false);
+  const [toast,        showToast]       = useToast();
+
+  // Form state
+  const [showForm,     setShowForm]     = useState(false);
+  const [showCauseModal,setShowCauseModal] = useState(false);
+  const [pendingZone,  setPendingZone]  = useState(null);
+  const [qty,          setQty]          = useState(1);  // number bar qty
+  const [form, setForm] = useState({ process_id:'', operator_id:'', zone_label:'' });
+  const [filteredOps,  setFilteredOps]  = useState([]);
+
+  // Image / zones
+  const [imgData,  setImgData]  = useState(null);
+  const [imgSize,  setImgSize]  = useState({ w:1, h:1 });
+  const imgRef = useRef();
+
+  // Production counter
+  const [prodCount,    setProdCount]    = useState(jobCard.qty_checked || 0);
+  const [showProd,     setShowProd]     = useState(false);
+  const [prodInput,    setProdInput]    = useState('');
+  const [prodMode,     setProdMode]     = useState('add'); // 'add' | 'set'
+  const [defectCount,  setDefectCount]  = useState(0);
+
+  useEffect(() => {
+    api('/products/' + jobCard.product_id).then(p => {
+      setProduct(p);
+      if (p.image_data) setImgData(p.image_data);
+    }).catch(()=>{});
+    api('/processes?cell_id=' + session.cell_id + '&product_id=' + jobCard.product_id).then(setProcesses).catch(()=>{});
+    api('/operators?cell_id=' + session.cell_id).then(setOperators).catch(()=>{});
+    api('/defect-types').then(setDefectTypes).catch(()=>{});
+    loadRecent();
+    loadDefectCount();
+  }, []);
+
+  async function loadRecent() {
+    try { const r = await api('/defects/recent/' + jobCard.id + '?limit=5'); setRecentDefects(r); } catch {}
+  }
+  async function loadDefectCount() {
+    try {
+      const entries = await api('/defects/recent/' + jobCard.id + '?limit=999');
+      setDefectCount(entries.length);
+    } catch {}
+  }
+
+  useEffect(() => {
+    if (form.process_id) {
+      api('/operators?process_id=' + form.process_id + '&cell_id=' + session.cell_id)
+        .then(ops => setFilteredOps(ops.length ? ops : operators))
+        .catch(() => setFilteredOps(operators));
+    } else { setFilteredOps(operators); }
+  }, [form.process_id, operators]);
+
+  function handleZoneClick(zone) {
+    setPendingZone(zone);
+    setForm(f => ({ ...f, zone_label: zone.name, process_id: zone.default_process||'', operator_id: zone.default_operator||'' }));
+    setShowCauseModal(true);
+  }
+
+  // Cause tap = instant submit (no separate submit button)
+  async function logDefect(defectTypeId, overrides = {}) {
+    const payload = {
+      ...form,
+      ...overrides,
+      defect_type_id: defectTypeId,
+      qty,
+      job_card_id: jobCard.id
+    };
+    try {
+      await api('/defects', { method:'POST', body: JSON.stringify(payload) });
+      setFlash(true); setTimeout(() => setFlash(false), 600);
+      showToast('✓ ' + qty + (qty>1?' DEFECTS':' DEFECT') + ' LOGGED');
+      setQty(1); // reset qty to 1 after each log
+      setShowForm(false);
+      setShowCauseModal(false);
+      setPendingZone(null);
+      setForm({ process_id:'', operator_id:'', zone_label:'' });
+      loadRecent();
+      setDefectCount(c => c + qty);
+    } catch(e) { alert(e.message); }
+  }
+
+  // Production update
+  async function applyProduction(val) {
+    const newCount = prodMode === 'set' ? val : prodCount + val;
+    setProdCount(newCount);
+    try { await api('/job-cards/' + jobCard.id, { method:'PATCH', body: JSON.stringify({ qty_checked: newCount }) }); } catch {}
+    setProdInput('');
+  }
+  function handleProdInputSubmit() {
+    const v = parseInt(prodInput);
+    if (v > 0) applyProduction(v);
+    setProdInput('');
+  }
+
+  const defectRate = prodCount > 0 ? ((defectCount / prodCount) * 100).toFixed(1) : '—';
+  const rmDefects  = defectTypes.filter(d => d.category === 'raw_material');
+  const ipDefects  = defectTypes.filter(d => d.category === 'in_process');
+  const zones      = product?.zones_json || [];
+
+  // Number bar 1-9
+  const numBar = React.createElement('div', { style:{
+    display:'flex', gap:6, marginBottom:12, alignItems:'center'
+  }},
+    React.createElement('span', { style:{ fontFamily:'var(--font-h)', fontSize:10, letterSpacing:'0.12em', color:'var(--text3)', textTransform:'uppercase', whiteSpace:'nowrap' }}, 'QTY:'),
+    [1,2,3,4,5,6,7,8,9].map(n =>
+      React.createElement('button', {
+        key: n,
+        onClick: () => setQty(n),
+        style:{
+          width:38, height:38, borderRadius:3, border:'2px solid',
+          borderColor: qty===n ? 'var(--accent)' : 'var(--border2)',
+          background: qty===n ? 'var(--accent)' : 'var(--surface2)',
+          color: qty===n ? 'var(--bg)' : 'var(--text)',
+          fontFamily:'var(--font-mono)', fontSize:16, fontWeight:700, cursor:'pointer',
+          flexShrink:0
+        }
+      }, n)
+    )
+  );
+
+  // Defect type section (cause = submit)
+  function defectSection(list, cat, label) {
+    const isRm = cat === 'raw_material';
+    return React.createElement('div', { style:{ marginBottom: isRm?14:0 }},
+      React.createElement('div', { style:{
+        display:'flex', alignItems:'center', gap:6,
+        marginBottom:6, paddingLeft:0
+      }},
+        React.createElement('div', { style:{
+          width:3, height:12, borderRadius:2, flexShrink:0,
+          background: isRm ? '#6B4A20' : '#204060'
+        }}),
+        React.createElement('span', { style:{
+          fontFamily:'var(--font-h)', fontSize:9, letterSpacing:'0.18em', textTransform:'uppercase',
+          color: isRm ? '#8A6840' : '#406880'
+        }}, label)
+      ),
+      React.createElement('div', { className:'defect-grid' },
+        list.map(d =>
+          React.createElement('button', {
+            key: d.id,
+            className: 'defect-btn ' + (isRm?'rm':'ip'),
+            onClick: () => logDefect(d.id)
+          }, d.name)
+        )
+      )
+    );
+  }
+
+  return React.createElement('div', {
+    className: `page${flash ? ' flash' : ''}`,
+    style:{ minHeight:'100vh', display:'flex', flexDirection:'column' }
+  },
+    toast && React.createElement(Toast, { msg: toast }),
+
+    // ── Header ──
+    React.createElement('div', { style:{
+      background:'var(--surface)', borderBottom:'1px solid var(--border)',
+      padding:'10px 16px'
+    }},
+      React.createElement('div', { style:{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:6 }},
+        React.createElement('div', null,
+          React.createElement('div', { style:{ fontFamily:'var(--font-h)', fontSize:17, fontWeight:800, letterSpacing:'0.05em', color:'var(--text)' }},
+            product?.name || '…'),
+          React.createElement('div', { style:{ fontFamily:'var(--font-mono)', fontSize:10, color:'var(--text3)', marginTop:2 }},
+            jobCard.job_card_number + ' · Shift ' + session.shift + ' · ' + session.qi_name)
+        ),
+        React.createElement('button', { className:'btn sm', onClick: onNewJob }, 'New Job')
+      ),
+
+      // ── Live stats strip (tappable CHECKED) ──
+      React.createElement('div', { style:{
+        display:'flex', gap:0, borderRadius:3, overflow:'hidden',
+        border:'1px solid var(--border)', fontSize:11
+      }},
+        React.createElement('div', {
+          onClick: () => setShowProd(true),
+          style:{
+            flex:1, padding:'6px 10px', background:'var(--surface2)', cursor:'pointer',
+            borderRight:'1px solid var(--border)', display:'flex', flexDirection:'column', alignItems:'center'
+          }
+        },
+          React.createElement('div', { style:{ fontFamily:'var(--font-h)', fontSize:8, letterSpacing:'0.15em', color:'var(--text3)', textTransform:'uppercase' }}, '▲ CHECKED'),
+          React.createElement('div', { style:{ fontFamily:'var(--font-mono)', fontSize:18, color:'var(--accent)', lineHeight:1.2 }}, prodCount)
+        ),
+        React.createElement('div', { style:{ flex:1, padding:'6px 10px', background:'var(--surface2)', borderRight:'1px solid var(--border)', display:'flex', flexDirection:'column', alignItems:'center' }},
+          React.createElement('div', { style:{ fontFamily:'var(--font-h)', fontSize:8, letterSpacing:'0.15em', color:'var(--text3)', textTransform:'uppercase' }}, 'DEFECTS'),
+          React.createElement('div', { style:{ fontFamily:'var(--font-mono)', fontSize:18, color:'var(--amber)', lineHeight:1.2 }}, defectCount)
+        ),
+        React.createElement('div', { style:{
+          flex:1, padding:'6px 10px', display:'flex', flexDirection:'column', alignItems:'center',
+          background: prodCount>0 ? (parseFloat(defectRate)>8?'rgba(255,59,48,0.12)':parseFloat(defectRate)>3?'rgba(255,179,0,0.08)':'rgba(0,255,136,0.06)') : 'var(--surface2)'
+        }},
+          React.createElement('div', { style:{ fontFamily:'var(--font-h)', fontSize:8, letterSpacing:'0.15em', color:'var(--text3)', textTransform:'uppercase' }}, 'RATE'),
+          React.createElement('div', { style:{
+            fontFamily:'var(--font-mono)', fontSize:18, lineHeight:1.2,
+            color: prodCount===0?'var(--text3)':parseFloat(defectRate)>8?'var(--red)':parseFloat(defectRate)>3?'var(--amber)':'var(--green)'
+          }}, defectCount===0&&prodCount===0?'—':defectRate+'%')
+        )
+      )
+    ),
+
+    // ── Quick repeat bar ──
+    recentDefects.length > 0 && React.createElement('div', { className:'quick-bar' },
+      React.createElement('span', { style:{ fontFamily:'var(--font-h)', fontSize:9, letterSpacing:'0.15em', color:'var(--text3)', textTransform:'uppercase', alignSelf:'center' }}, 'QUICK:\u00A0'),
+      recentDefects.map(rd => {
+        const dt = defectTypes.find(d => d.id === rd.defect_type_id);
+        if (!dt) return null;
+        return React.createElement('button', {
+          key: rd.id,
+          className: `quick-btn ${dt.category==='raw_material'?'rm':'ip'}`,
+          onClick: () => logDefect(rd.defect_type_id, { zone_label: rd.zone_label, operator_id: rd.operator_id, process_id: rd.process_id })
+        }, dt.name);
+      })
+    ),
+
+    // ── Main scroll area ──
+    React.createElement('div', { style:{ flex:1, overflow:'auto', padding:'12px 16px' }},
+      imgData && zones.length > 0 && React.createElement('div', { style:{ marginBottom:14, textAlign:'center' }},
+        React.createElement('div', { className:'zone-container', style:{ maxWidth:'100%' }},
+          React.createElement('img', {
+            ref: imgRef, src: imgData, alt:'product',
+            style:{ maxWidth:'100%', borderRadius:3, display:'block' },
+            onLoad: e => setImgSize({ w: e.target.naturalWidth, h: e.target.naturalHeight })
+          }),
+          React.createElement('svg', { className:'zone-svg', viewBox:`0 0 ${imgSize.w} ${imgSize.h}`, xmlns:'http://www.w3.org/2000/svg' },
+            zones.map((z, i) => {
+              const colors = ['#FF6B6B','#FFE66D','#4ECDC4','#45B7D1','#96CEB4','#DDA0DD','#F7DC6F'];
+              const c = z.color || colors[i % colors.length];
+              const pts = z.points && z.points.length >= 3
+                ? z.points
+                : [{x:z.x,y:z.y},{x:z.x+(z.w||0),y:z.y},{x:z.x+(z.w||0),y:z.y+(z.h||0)},{x:z.x,y:z.y+(z.h||0)}];
+              const pStr = pts.map(p => p.x+','+p.y).join(' ');
+              const cx = pts.reduce((s,p)=>s+p.x,0)/pts.length;
+              const cy = pts.reduce((s,p)=>s+p.y,0)/pts.length;
+              const area = Math.abs(pts.reduce((s,p,j)=>{ const n=pts[(j+1)%pts.length]; return s+p.x*n.y-n.x*p.y; },0))/2;
+              return React.createElement('g', { key: z.name+i, onClick: () => handleZoneClick(z), style:{cursor:'pointer'}},
+                React.createElement('polygon', { points: pStr, fill: c, opacity: z.opacity||0.12, style:{cursor:'pointer', transition:'opacity 0.2s'} }),
+                React.createElement('text', { x:cx, y:cy+4, className:'zone-label', textAnchor:'middle', fontSize: Math.max(10, Math.min(Math.sqrt(area)/8, 18))}, z.name)
+              );
+            })
+          )
+        )
+      ),
+      React.createElement('button', { className:'btn primary xl', onClick: () => setShowForm(true), style:{ marginBottom:0 }},
+        '+ LOG DEFECT MANUALLY')
+    ),
+
+    // ── Production bottom sheet ──
+    showProd && React.createElement('div', { className:'modal-overlay', onClick: () => setShowProd(false) },
+      React.createElement('div', { className:'bottom-sheet', onClick: e => e.stopPropagation(), style:{ maxHeight:'60vh' }},
+        React.createElement('div', { className:'sheet-handle' }),
+        React.createElement('div', { style:{ padding:'16px' }},
+          React.createElement('div', { style:{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:14 }},
+            React.createElement('div', { style:{ fontFamily:'var(--font-h)', fontSize:15, fontWeight:800, letterSpacing:'0.08em', textTransform:'uppercase' }}, 'Update Production'),
+            React.createElement('button', { className:'btn sm', onClick: () => setShowProd(false) }, '✕')
+          ),
+          // Mode toggle
+          React.createElement('div', { style:{ display:'flex', gap:6, marginBottom:14 }},
+            React.createElement('button', {
+              onClick: () => setProdMode('add'),
+              style:{ flex:1, height:34, fontFamily:'var(--font-h)', fontSize:12, fontWeight:700, letterSpacing:'0.08em', textTransform:'uppercase', borderRadius:3, border:'1px solid', cursor:'pointer',
+                borderColor: prodMode==='add'?'var(--accent)':'var(--border2)',
+                background: prodMode==='add'?'var(--accent)':'var(--surface2)',
+                color: prodMode==='add'?'var(--bg)':'var(--text2)' }
+            }, '+ ADD'),
+            React.createElement('button', {
+              onClick: () => setProdMode('set'),
+              style:{ flex:1, height:34, fontFamily:'var(--font-h)', fontSize:12, fontWeight:700, letterSpacing:'0.08em', textTransform:'uppercase', borderRadius:3, border:'1px solid', cursor:'pointer',
+                borderColor: prodMode==='set'?'var(--accent)':'var(--border2)',
+                background: prodMode==='set'?'var(--accent)':'var(--surface2)',
+                color: prodMode==='set'?'var(--bg)':'var(--text2)' }
+            }, 'SET TO')
+          ),
+          // Current count display
+          React.createElement('div', { style:{ textAlign:'center', marginBottom:14 }},
+            React.createElement('div', { style:{ fontFamily:'var(--font-mono)', fontSize:42, color:'var(--accent)', lineHeight:1 }}, prodCount),
+            React.createElement('div', { style:{ fontFamily:'var(--font-h)', fontSize:9, letterSpacing:'0.15em', color:'var(--text3)', textTransform:'uppercase', marginTop:2 }}, 'PIECES CHECKED')
+          ),
+          // Increment buttons
+          prodMode === 'add' && React.createElement('div', { style:{ display:'grid', gridTemplateColumns:'repeat(6,1fr)', gap:6, marginBottom:12 }},
+            [1,5,10,20,50,100].map(n =>
+              React.createElement('button', {
+                key: n,
+                onClick: () => applyProduction(n),
+                style:{ height:44, borderRadius:3, border:'1px solid var(--border2)', background:'var(--surface2)', color:'var(--text)', fontFamily:'var(--font-mono)', fontSize:13, fontWeight:700, cursor:'pointer' }
+              }, '+'+n)
+            )
+          ),
+          // Type exact number
+          React.createElement('div', { style:{ display:'flex', gap:8 }},
+            React.createElement('input', {
+              type:'number', min:'1',
+              value: prodInput,
+              onChange: e => setProdInput(e.target.value),
+              onKeyDown: e => e.key==='Enter' && handleProdInputSubmit(),
+              placeholder: prodMode==='add' ? 'Type number to add…' : 'Type exact total…',
+              style:{ flex:1, height:42, padding:'0 12px', background:'var(--surface2)', border:'1px solid var(--border2)', borderRadius:3, color:'var(--text)', fontFamily:'var(--font-mono)', fontSize:16, outline:'none' }
+            }),
+            React.createElement('button', {
+              onClick: handleProdInputSubmit,
+              disabled: !prodInput,
+              style:{ height:42, padding:'0 16px', borderRadius:3, border:'none', background:'var(--accent)', color:'var(--bg)', fontFamily:'var(--font-h)', fontSize:13, fontWeight:700, cursor:'pointer', letterSpacing:'0.08em', textTransform:'uppercase' }
+            }, prodMode==='add'?'ADD':'SET')
+          )
+        )
+      )
+    ),
+
+    // ── Manual defect form (bottom sheet) ──
+    showForm && React.createElement('div', { className:'modal-overlay', onClick: () => setShowForm(false) },
+      React.createElement('div', {
+        onClick: e => e.stopPropagation(),
+        style:{
+          background:'var(--surface)', border:'1px solid var(--border2)',
+          borderRadius:3, width:'96vw', maxWidth:900, maxHeight:'92vh',
+          overflow:'hidden', display:'flex', flexDirection:'column'
+        }
+      },
+        // ── Header row ──
+        React.createElement('div', { style:{ display:'flex', justifyContent:'space-between', alignItems:'center', padding:'10px 16px', borderBottom:'1px solid var(--border)', flexShrink:0 }},
+          React.createElement('div', { style:{ fontFamily:'var(--font-h)', fontSize:15, fontWeight:800, letterSpacing:'0.08em', textTransform:'uppercase' }}, 'Log Defect'),
+          React.createElement('div', { style:{ display:'flex', alignItems:'center', gap:8 }},
+            numBar,
+            React.createElement('button', { className:'btn sm', onClick: () => setShowForm(false) }, '✕')
+          )
+        ),
+        // ── Two-column body ──
+        React.createElement('div', { style:{ display:'grid', gridTemplateColumns:'260px 1fr', flex:1, overflow:'hidden' }},
+          // LEFT: process / operator / zone
+          React.createElement('div', { style:{ padding:'12px 14px', borderRight:'1px solid var(--border)', overflowY:'auto', display:'flex', flexDirection:'column', gap:8 }},
+            React.createElement('div', { className:'field', style:{ marginBottom:0 }},
+              React.createElement('label', null, 'Process'),
+              React.createElement('select', { value: form.process_id, onChange: e => setForm(f=>({...f,process_id:e.target.value})) },
+                React.createElement('option', { value:'' }, '— Any —'),
+                processes.map(p => React.createElement('option', { key:p.id, value:p.id }, p.process_code+': '+p.process_name))
+              )
+            ),
+            React.createElement('div', { className:'field', style:{ marginBottom:0 }},
+              React.createElement('label', null, 'Operator'),
+              React.createElement('select', { value: form.operator_id, onChange: e => setForm(f=>({...f,operator_id:e.target.value})) },
+                React.createElement('option', { value:'' }, '— None —'),
+                filteredOps.map(o => React.createElement('option', { key:o.id, value:o.id }, o.name+(o.employee_code?' ('+o.employee_code+')':'')))
+              )
+            ),
+            React.createElement('div', { className:'field', style:{ marginBottom:0 }},
+              React.createElement('label', null, 'Zone / Area'),
+              React.createElement('input', { value: form.zone_label, onChange: e => setForm(f=>({...f,zone_label:e.target.value})), placeholder:'e.g. Left Shoulder' })
+            )
+          ),
+          // RIGHT: defect type buttons — two columns RM | IP
+          React.createElement('div', {
+            style:{ display:'grid', gridTemplateColumns:'1fr 2fr', overflow:'hidden', flex:1 }
+          },
+            // RM column
+            React.createElement('div', {
+              style:{ borderRight:'2px solid #1E1208', background:'#0A0804',
+                      display:'flex', flexDirection:'column', overflow:'hidden' }
+            },
+              React.createElement('div', {
+                style:{ padding:'8px 12px 6px', borderBottom:'1px solid #1E1208',
+                        display:'flex', alignItems:'center', gap:6, flexShrink:0 }
+              },
+                React.createElement('div', { style:{ width:3, height:14, borderRadius:2, background:'#6B4A20' }}),
+                React.createElement('span', {
+                  style:{ fontFamily:'var(--font-h)', fontSize:10, fontWeight:800,
+                          letterSpacing:'0.14em', color:'#8A6040', textTransform:'uppercase' }
+                }, 'Raw Material')
+              ),
+              React.createElement('div', {
+                style:{ flex:1, overflowY:'auto', padding:'6px 8px',
+                        display:'flex', flexDirection:'column', gap:5 }
+              },
+                rmDefects.map(d =>
+                  React.createElement('button', {
+                    key:d.id, className:'defect-btn rm',
+                    onClick: () => logDefect(d.id),
+                    style:{ width:'100%', textAlign:'left', padding:'9px 10px', fontSize:11 }
+                  }, d.name)
+                )
+              )
+            ),
+            // IP column — grouped
+            React.createElement('div', {
+              style:{ background:'#04080C', display:'flex', flexDirection:'column', overflow:'hidden' }
+            },
+              React.createElement('div', {
+                style:{ padding:'8px 12px 6px', borderBottom:'1px solid #102030',
+                        display:'flex', alignItems:'center', gap:6, flexShrink:0 }
+              },
+                React.createElement('div', { style:{ width:3, height:14, borderRadius:2, background:'#204060' }}),
+                React.createElement('span', {
+                  style:{ fontFamily:'var(--font-h)', fontSize:10, fontWeight:800,
+                          letterSpacing:'0.14em', color:'#406880', textTransform:'uppercase' }
+                }, 'In-Process')
+              ),
+              React.createElement('div', { style:{ flex:1, overflowY:'auto', padding:'6px 8px' }},
+                (() => {
+                  const groups = [
+                    { label:'Thread & Stitch', keys:['Skip Stitch','Broken Stitch','Double Stitch','Thread Tension','Bartack Improper','Improper Backtack <10mm','Uncut Thread >5mm'] },
+                    { label:'Seam & Edge',     keys:['Open Seam','Raw Edge Visible','Piping Rundown Stitch','Run Down Stitch','Wavy Seam','Margin Uneven','Puckering','Pleats Due to Stitching'] },
+                    { label:'Placement',       keys:['Trim Placement Out/Missing','Taffeta Label Out/Missing','HT/Print Placement Out','SP2I Improper','Needle Hole'] },
+                    { label:'Damage & Dirt',   keys:['In-Process Fabric/Trim Damage','Dirty In Process','Measurement Out of Tolerance'] },
+                  ];
+                  const assigned = new Set();
+                  const rendered = [];
+                  groups.forEach(g => {
+                    const items = ipDefects.filter(d => { const m = g.keys.includes(d.name); if(m) assigned.add(d.id); return m; });
+                    if(!items.length) return;
+                    rendered.push(React.createElement('div', { key:g.label, style:{ marginBottom:8 }},
+                      React.createElement('div', {
+                        style:{ fontFamily:'var(--font-h)', fontSize:8, letterSpacing:'0.16em',
+                                color:'#2A4A60', textTransform:'uppercase', marginBottom:4, paddingLeft:2 }
+                      }, g.label),
+                      React.createElement('div', {
+                        style:{ display:'grid', gridTemplateColumns:'repeat(auto-fill,minmax(130px,1fr))', gap:4 }
+                      },
+                        items.map(d => React.createElement('button', {
+                          key:d.id, className:'defect-btn ip',
+                          onClick: () => logDefect(d.id),
+                          style:{ padding:'8px 8px', fontSize:11, textAlign:'left' }
+                        }, d.name))
+                      )
+                    ));
+                  });
+                  const rest = ipDefects.filter(d => !assigned.has(d.id));
+                  if(rest.length) rendered.push(React.createElement('div', { key:'other', style:{ marginBottom:8 }},
+                    React.createElement('div', { style:{ fontFamily:'var(--font-h)', fontSize:8, letterSpacing:'0.16em', color:'#2A4A60', textTransform:'uppercase', marginBottom:4, paddingLeft:2 }}, 'Other'),
+                    React.createElement('div', { style:{ display:'grid', gridTemplateColumns:'repeat(auto-fill,minmax(130px,1fr))', gap:4 }},
+                      rest.map(d => React.createElement('button', { key:d.id, className:'defect-btn ip', onClick:()=>logDefect(d.id), style:{ padding:'8px 8px', fontSize:11, textAlign:'left' }}, d.name))
+                    )
+                  ));
+                  return rendered;
+                })()
+              )
+            )
+          )
+        )
+      )
+    ),
+
+    // ── Zone / manual cause modal — FULLSCREEN ──
+    showCauseModal && React.createElement('div', {
+      style:{
+        position:'fixed', inset:0, background:'rgba(0,0,0,0.88)',
+        zIndex:200, display:'flex', flexDirection:'column'
+      },
+      onClick: () => setShowCauseModal(false)
+    },
+      React.createElement('div', {
+        onClick: e => e.stopPropagation(),
+        style:{
+          flex:1, display:'flex', flexDirection:'column',
+          background:'var(--surface)', overflow:'hidden'
+        }
+      },
+
+        // ── Top bar: zone name + qty selector + close ──
+        React.createElement('div', {
+          style:{
+            display:'flex', alignItems:'center', gap:12,
+            padding:'10px 16px', borderBottom:'1px solid var(--border)',
+            background:'var(--surface2)', flexShrink:0
+          }
+        },
+          React.createElement('div', { style:{ flex:1 }},
+            React.createElement('div', {
+              style:{ fontFamily:'var(--font-h)', fontSize:18, fontWeight:900,
+                      letterSpacing:'0.06em', textTransform:'uppercase', color:'var(--text)' }
+            }, pendingZone ? '📍 ' + pendingZone.name : 'SELECT CAUSE'),
+            React.createElement('div', {
+              style:{ fontFamily:'var(--font-h)', fontSize:9, letterSpacing:'0.16em',
+                      color:'var(--text3)', textTransform:'uppercase', marginTop:2 }
+            }, 'TAP DEFECT TO LOG INSTANTLY')
+          ),
+          // Qty number bar
+          React.createElement('div', { style:{ display:'flex', alignItems:'center', gap:6 }},
+            React.createElement('span', {
+              style:{ fontFamily:'var(--font-h)', fontSize:9, letterSpacing:'0.14em',
+                      color:'var(--text3)', textTransform:'uppercase' }
+            }, 'QTY'),
+            React.createElement('div', { style:{ display:'flex', gap:4 }},
+              [1,2,3,4,5,6,7,8,9].map(n =>
+                React.createElement('button', {
+                  key:n, onClick: () => setQty(n),
+                  style:{
+                    width:36, height:36, borderRadius:3, border:'2px solid',
+                    borderColor: qty===n ? 'var(--accent)' : 'var(--border2)',
+                    background:  qty===n ? 'var(--accent)' : 'var(--surface)',
+                    color:       qty===n ? 'var(--bg)'     : 'var(--text2)',
+                    fontFamily:'var(--font-mono)', fontSize:15, fontWeight:700,
+                    cursor:'pointer', flexShrink:0
+                  }
+                }, n)
+              )
+            )
+          ),
+          React.createElement('button', {
+            onClick: () => setShowCauseModal(false),
+            style:{
+              width:40, height:40, borderRadius:3, border:'1px solid var(--border2)',
+              background:'var(--surface)', color:'var(--text2)',
+              fontFamily:'var(--font-h)', fontSize:18, cursor:'pointer', flexShrink:0
+            }
+          }, '✕')
+        ),
+
+        // ── Two-column body ──
+        React.createElement('div', {
+          style:{
+            flex:1, display:'grid',
+            gridTemplateColumns:'1fr 2fr',
+            overflow:'hidden'
+          }
+        },
+
+          // ── LEFT PANEL: Raw Material (9 items) ──
+          React.createElement('div', {
+            style:{
+              borderRight:'2px solid #1E1208',
+              background:'#0A0804',
+              display:'flex', flexDirection:'column',
+              overflow:'hidden'
+            }
+          },
+            React.createElement('div', {
+              style:{
+                padding:'10px 14px 8px',
+                borderBottom:'1px solid #1E1208',
+                display:'flex', alignItems:'center', gap:8, flexShrink:0
+              }
+            },
+              React.createElement('div', { style:{ width:4, height:16, borderRadius:2, background:'#6B4A20' }}),
+              React.createElement('span', {
+                style:{ fontFamily:'var(--font-h)', fontSize:11, fontWeight:800,
+                        letterSpacing:'0.16em', color:'#8A6040', textTransform:'uppercase' }
+              }, 'Raw Material'),
+              React.createElement('span', {
+                style:{ fontFamily:'var(--font-mono)', fontSize:10, color:'#4A3020',
+                        marginLeft:'auto' }
+              }, rmDefects.length)
+            ),
+            React.createElement('div', {
+              style:{ flex:1, overflowY:'auto', padding:'8px 10px',
+                      display:'flex', flexDirection:'column', gap:6 }
+            },
+              rmDefects.map(d =>
+                React.createElement('button', {
+                  key: d.id,
+                  className: 'defect-btn rm',
+                  onClick: () => logDefect(d.id),
+                  style:{ width:'100%', textAlign:'left', padding:'10px 12px',
+                          fontSize:12, fontWeight:600, letterSpacing:'0.03em' }
+                }, d.name)
+              )
+            )
+          ),
+
+          // ── RIGHT PANEL: In-Process (23 items, grouped) ──
+          React.createElement('div', {
+            style:{
+              background:'#04080C',
+              display:'flex', flexDirection:'column',
+              overflow:'hidden'
+            }
+          },
+            React.createElement('div', {
+              style:{
+                padding:'10px 14px 8px',
+                borderBottom:'1px solid #102030',
+                display:'flex', alignItems:'center', gap:8, flexShrink:0
+              }
+            },
+              React.createElement('div', { style:{ width:4, height:16, borderRadius:2, background:'#204060' }}),
+              React.createElement('span', {
+                style:{ fontFamily:'var(--font-h)', fontSize:11, fontWeight:800,
+                        letterSpacing:'0.16em', color:'#406880', textTransform:'uppercase' }
+              }, 'In-Process'),
+              React.createElement('span', {
+                style:{ fontFamily:'var(--font-mono)', fontSize:10, color:'#203040',
+                        marginLeft:'auto' }
+              }, ipDefects.length)
+            ),
+            React.createElement('div', {
+              style:{ flex:1, overflowY:'auto', padding:'8px 10px' }
+            },
+              // Group IP defects into logical clusters
+              (() => {
+                const groups = [
+                  { label:'Thread & Stitch', keys:['Skip Stitch','Broken Stitch','Double Stitch','Thread Tension','Bartack Improper','Improper Backtack <10mm','Uncut Thread >5mm'] },
+                  { label:'Seam & Edge',     keys:['Open Seam','Raw Edge Visible','Piping Rundown Stitch','Run Down Stitch','Wavy Seam','Margin Uneven','Puckering','Pleats Due to Stitching'] },
+                  { label:'Placement',       keys:['Trim Placement Out/Missing','Taffeta Label Out/Missing','HT/Print Placement Out','SP2I Improper','Needle Hole'] },
+                  { label:'Damage & Dirt',   keys:['In-Process Fabric/Trim Damage','Dirty In Process','Measurement Out of Tolerance'] },
+                ];
+                const assigned = new Set();
+                const rendered = [];
+                groups.forEach(g => {
+                  const items = ipDefects.filter(d => { const match = g.keys.includes(d.name); if(match) assigned.add(d.id); return match; });
+                  if(!items.length) return;
+                  rendered.push(
+                    React.createElement('div', { key:g.label, style:{ marginBottom:10 }},
+                      React.createElement('div', {
+                        style:{
+                          fontFamily:'var(--font-h)', fontSize:9, letterSpacing:'0.18em',
+                          color:'#2A4A60', textTransform:'uppercase',
+                          marginBottom:5, paddingLeft:2
+                        }
+                      }, g.label),
+                      React.createElement('div', {
+                        style:{ display:'grid', gridTemplateColumns:'repeat(auto-fill,minmax(148px,1fr))', gap:5 }
+                      },
+                        items.map(d =>
+                          React.createElement('button', {
+                            key:d.id, className:'defect-btn ip',
+                            onClick: () => logDefect(d.id),
+                            style:{ padding:'10px 10px', fontSize:12,
+                                    fontWeight:600, letterSpacing:'0.03em', textAlign:'left' }
+                          }, d.name)
+                        )
+                      )
+                    )
+                  );
+                });
+                // Any unassigned IP defects
+                const rest = ipDefects.filter(d => !assigned.has(d.id));
+                if(rest.length) {
+                  rendered.push(
+                    React.createElement('div', { key:'other', style:{ marginBottom:10 }},
+                      React.createElement('div', {
+                        style:{ fontFamily:'var(--font-h)', fontSize:9, letterSpacing:'0.18em',
+                                color:'#2A4A60', textTransform:'uppercase', marginBottom:5, paddingLeft:2 }
+                      }, 'Other'),
+                      React.createElement('div', {
+                        style:{ display:'grid', gridTemplateColumns:'repeat(auto-fill,minmax(148px,1fr))', gap:5 }
+                      },
+                        rest.map(d =>
+                          React.createElement('button', {
+                            key:d.id, className:'defect-btn ip',
+                            onClick: () => logDefect(d.id),
+                            style:{ padding:'10px 10px', fontSize:12,
+                                    fontWeight:600, letterSpacing:'0.03em', textAlign:'left' }
+                          }, d.name)
+                        )
+                      )
+                    )
+                  );
+                }
+                return rendered;
+              })()
+            )
+          )
+        )
+      )
+    )
+  );
+}
+
+
+
+/* ── ADMIN PANEL ── */
+function AdminPanel() {
+  const [tab, setTab] = useState('setup');
+  const tabs = [['setup', 'Setup'], ['operators', 'Operators'], ['products', 'Products'], ['processes', 'Processes'], ['defect-types', 'Defect Types'], ['thresholds', 'Thresholds'], ['import', 'Import']];
+  return /*#__PURE__*/React.createElement("div", {
+    className: "page",
+    style: {
+      minHeight: '100vh',
+      display: 'flex',
+      flexDirection: 'column'
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "topnav"
+  }, /*#__PURE__*/React.createElement(Link, {
+    to: "/",
+    className: "brand"
+  }, "TYNOR ", /*#__PURE__*/React.createElement("span", null, "ADMIN")), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      gap: 2
+    }
+  }, tabs.map(([k, l]) => /*#__PURE__*/React.createElement("button", {
+    key: k,
+    className: `nav-tab${tab === k ? ' active' : ''}`,
+    onClick: () => setTab(k)
+  }, l))), /*#__PURE__*/React.createElement("div", {
+    className: "nav-spacer"
+  }), /*#__PURE__*/React.createElement(ThemeToggle, null)), /*#__PURE__*/React.createElement("div", {
+    style: {
+      flex: 1,
+      padding: '20px',
+      overflow: 'auto'
+    }
+  }, /*#__PURE__*/React.createElement(ErrorBoundary, {
+    key: tab
+  }, tab === 'setup' && /*#__PURE__*/React.createElement(SetupTab, null), tab === 'operators' && /*#__PURE__*/React.createElement(OperatorsTab, null), tab === 'products' && /*#__PURE__*/React.createElement(ProductsTab, null), tab === 'processes' && /*#__PURE__*/React.createElement(ProcessesTab, null), tab === 'defect-types' && /*#__PURE__*/React.createElement(DefectTypesTab, null), tab === 'thresholds' && /*#__PURE__*/React.createElement(ThresholdsTab, null), tab === 'import' && /*#__PURE__*/React.createElement(ImportTab, null))));
+}
+function ThemeToggle() {
+  const {
+    theme,
+    toggle
+  } = useContext(ThemeCtx);
+  return /*#__PURE__*/React.createElement("button", {
+    className: "btn theme-btn",
+    onClick: toggle
+  }, theme === 'dark' ? '☀' : '🌙');
+}
+
+/* SETUP TAB */
+function SetupTab() {
+  const {
+    data: floors,
+    reload: reloadFloors
+  } = useApi('/floors');
+  const {
+    data: cells,
+    reload: reloadCells
+  } = useApi('/cells');
+  const [newFloor, setNewFloor] = useState('');
+  const [newCell, setNewCell] = useState({
+    name: '',
+    floor_id: ''
+  });
+  const [confirm, setConfirm] = useState(null);
+  async function addFloor() {
+    if (!newFloor.trim()) return;
+    await api('/floors', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: newFloor.trim()
+      })
+    });
+    setNewFloor('');
+    reloadFloors();
+  }
+  async function addCell() {
+    if (!newCell.name.trim() || !newCell.floor_id) return;
+    await api('/cells', {
+      method: 'POST',
+      body: JSON.stringify(newCell)
+    });
+    setNewCell({
+      name: '',
+      floor_id: ''
+    });
+    reloadCells();
+  }
+  async function delFloor(id) {
+    await api('/floors/' + id, {
+      method: 'DELETE'
+    });
+    reloadFloors();
+  }
+  async function delCell(id) {
+    await api('/cells/' + id, {
+      method: 'DELETE'
+    });
+    reloadCells();
+  }
+  const floorMap = Object.fromEntries((floors || []).map(f => [f.id, f.name]));
+  return /*#__PURE__*/React.createElement("div", {
+    className: "two-col"
+  }, confirm && /*#__PURE__*/React.createElement(Confirm, {
+    msg: confirm.msg,
+    onOk: () => {
+      confirm.fn();
+      setConfirm(null);
+    },
+    onCancel: () => setConfirm(null)
+  }), /*#__PURE__*/React.createElement("div", {
+    className: "panel"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "panel-title"
+  }, "Floors"), /*#__PURE__*/React.createElement("div", {
+    className: "table-wrap",
+    style: {
+      marginBottom: 12
+    }
+  }, /*#__PURE__*/React.createElement("table", {
+    className: "data-table"
+  }, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("th", null, "Name"), /*#__PURE__*/React.createElement("th", null, "ID"), /*#__PURE__*/React.createElement("th", null))), /*#__PURE__*/React.createElement("tbody", null, (floors || []).map(f => /*#__PURE__*/React.createElement("tr", {
+    key: f.id
+  }, /*#__PURE__*/React.createElement("td", {
+    style: {
+      fontFamily: 'var(--font-h)',
+      fontWeight: 700
+    }
+  }, f.name), /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("span", {
+    className: "mono",
+    style: {
+      fontSize: 11,
+      color: 'var(--text3)'
+    }
+  }, f.id)), /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("button", {
+    className: "btn sm danger",
+    onClick: () => setConfirm({
+      msg: `Delete floor "${f.name}"?`,
+      fn: () => delFloor(f.id)
+    })
+  }, "DEL"))))))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      gap: 8
+    }
+  }, /*#__PURE__*/React.createElement("input", {
+    className: "field",
+    style: {
+      flex: 1,
+      height: 36,
+      padding: '0 10px',
+      background: 'var(--surface2)',
+      border: '1px solid var(--border2)',
+      borderRadius: 3,
+      color: 'var(--text)',
+      fontFamily: 'var(--font-body)',
+      outline: 'none'
+    },
+    value: newFloor,
+    onChange: e => setNewFloor(e.target.value),
+    placeholder: "Floor name",
+    onKeyDown: e => e.key === 'Enter' && addFloor()
+  }), /*#__PURE__*/React.createElement("button", {
+    className: "btn primary",
+    onClick: addFloor
+  }, "+ ADD"))), /*#__PURE__*/React.createElement("div", {
+    className: "panel"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "panel-title"
+  }, "Cells"), /*#__PURE__*/React.createElement("div", {
+    className: "table-wrap",
+    style: {
+      marginBottom: 12
+    }
+  }, /*#__PURE__*/React.createElement("table", {
+    className: "data-table"
+  }, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("th", null, "Cell"), /*#__PURE__*/React.createElement("th", null, "Floor"), /*#__PURE__*/React.createElement("th", null))), /*#__PURE__*/React.createElement("tbody", null, (cells || []).map(c => /*#__PURE__*/React.createElement("tr", {
+    key: c.id
+  }, /*#__PURE__*/React.createElement("td", {
+    style: {
+      fontFamily: 'var(--font-h)',
+      fontWeight: 700
+    }
+  }, c.name), /*#__PURE__*/React.createElement("td", {
+    style: {
+      color: 'var(--text2)'
+    }
+  }, floorMap[c.floor_id] || '?'), /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("button", {
+    className: "btn sm danger",
+    onClick: () => setConfirm({
+      msg: `Delete cell "${c.name}"?`,
+      fn: () => delCell(c.id)
+    })
+  }, "DEL"))))))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      gap: 8,
+      flexWrap: 'wrap'
+    }
+  }, /*#__PURE__*/React.createElement("input", {
+    style: {
+      flex: 1,
+      minWidth: 120,
+      height: 36,
+      padding: '0 10px',
+      background: 'var(--surface2)',
+      border: '1px solid var(--border2)',
+      borderRadius: 3,
+      color: 'var(--text)',
+      fontFamily: 'var(--font-body)',
+      outline: 'none'
+    },
+    value: newCell.name,
+    onChange: e => setNewCell(n => ({
+      ...n,
+      name: e.target.value
+    })),
+    placeholder: "Cell name"
+  }), /*#__PURE__*/React.createElement("select", {
+    style: {
+      height: 36,
+      padding: '0 8px',
+      background: 'var(--surface2)',
+      border: '1px solid var(--border2)',
+      borderRadius: 3,
+      color: 'var(--text)',
+      fontFamily: 'var(--font-body)',
+      outline: 'none'
+    },
+    value: newCell.floor_id,
+    onChange: e => setNewCell(n => ({
+      ...n,
+      floor_id: e.target.value
+    }))
+  }, /*#__PURE__*/React.createElement("option", {
+    value: ""
+  }, "\u2014 Floor \u2014"), (floors || []).map(f => /*#__PURE__*/React.createElement("option", {
+    key: f.id,
+    value: f.id
+  }, f.name))), /*#__PURE__*/React.createElement("button", {
+    className: "btn primary",
+    onClick: addCell
+  }, "+ ADD"))));
+}
+
+/* OPERATORS TAB */
+function OperatorsTab() {
+  const {
+    data: floors
+  } = useApi('/floors');
+  const [filterCell, setFilterCell] = useState('');
+  const [filterShift, setFilterShift] = useState('');
+  const [cells, setCells] = useState([]);
+  const [ops, setOps] = useState([]);
+  const [editingId, setEditingId] = useState(null);
+  const [editRow, setEditRow] = useState({});
+  const [newOp, setNewOp] = useState({
+    name: '',
+    employee_code: '',
+    cell_id: '',
+    shift: 'A',
+    role: 'Worker'
+  });
+  const [showAdd, setShowAdd] = useState(false);
+  const [confirm, setConfirm] = useState(null);
+  const [allCells, setAllCells] = useState([]);
+  useEffect(() => {
+    api('/cells').then(c => {
+      setCells(c);
+      setAllCells(c);
+    }).catch(() => {});
+  }, []);
+  useEffect(() => {
+    let url = '/operators?';
+    if (filterCell) url += 'cell_id=' + filterCell + '&';
+    if (filterShift) url += 'shift=' + filterShift;
+    api(url).then(setOps).catch(() => {});
+  }, [filterCell, filterShift]);
+  async function saveEdit(id) {
+    await api('/operators/' + id, {
+      method: 'PUT',
+      body: JSON.stringify(editRow)
+    });
+    setEditingId(null);
+    const url = '/operators?' + (filterCell ? 'cell_id=' + filterCell + '&' : '') + (filterShift ? 'shift=' + filterShift : '');
+    api(url).then(setOps);
+  }
+  async function delOp(id) {
+    await api('/operators/' + id, {
+      method: 'DELETE'
+    });
+    api('/operators?' + (filterCell ? 'cell_id=' + filterCell + '&' : '') + (filterShift ? 'shift=' + filterShift : '')).then(setOps);
+  }
+  async function addOp() {
+    if (!newOp.name || !newOp.cell_id) return;
+    await api('/operators', {
+      method: 'POST',
+      body: JSON.stringify(newOp)
+    });
+    setNewOp({
+      name: '',
+      employee_code: '',
+      cell_id: '',
+      shift: 'A',
+      role: 'Worker'
+    });
+    const url = '/operators?' + (filterCell ? 'cell_id=' + filterCell + '&' : '');
+    api(url).then(setOps);
+  }
+  const cellMap = Object.fromEntries(allCells.map(c => [c.id, c.name]));
+  const floorMap = Object.fromEntries((floors || []).map(f => [f.id, f.name]));
+  const cellsByFloor = allCells.reduce((acc, c) => {
+    (acc[c.floor_id] = acc[c.floor_id] || []).push(c);
+    return acc;
+  }, {});
+  return /*#__PURE__*/React.createElement("div", null, confirm && /*#__PURE__*/React.createElement(Confirm, {
+    msg: confirm.msg,
+    onOk: () => {
+      confirm.fn();
+      setConfirm(null);
+    },
+    onCancel: () => setConfirm(null)
+  }), /*#__PURE__*/React.createElement("div", {
+    className: "filter-bar",
+    style: {
+      marginBottom: 12
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "field"
+  }, /*#__PURE__*/React.createElement("label", null, "Filter by Cell"), /*#__PURE__*/React.createElement("select", {
+    value: filterCell,
+    onChange: e => setFilterCell(e.target.value),
+    style: {
+      width: 160
+    }
+  }, /*#__PURE__*/React.createElement("option", {
+    value: ""
+  }, "All Cells"), allCells.map(c => /*#__PURE__*/React.createElement("option", {
+    key: c.id,
+    value: c.id
+  }, c.name)))), /*#__PURE__*/React.createElement("div", {
+    className: "field"
+  }, /*#__PURE__*/React.createElement("label", null, "Filter by Shift"), /*#__PURE__*/React.createElement("select", {
+    value: filterShift,
+    onChange: e => setFilterShift(e.target.value),
+    style: {
+      width: 120
+    }
+  }, /*#__PURE__*/React.createElement("option", {
+    value: ""
+  }, "All Shifts"), /*#__PURE__*/React.createElement("option", {
+    value: "A"
+  }, "Shift A"), /*#__PURE__*/React.createElement("option", {
+    value: "B"
+  }, "Shift B"), /*#__PURE__*/React.createElement("option", {
+    value: "Both"
+  }, "Both"))), /*#__PURE__*/React.createElement("button", {
+    className: "btn",
+    style: {
+      alignSelf: 'flex-end'
+    },
+    onClick: () => setShowAdd(s => !s)
+  }, showAdd ? '▲ HIDE' : '+ ADD OPERATOR')), showAdd && /*#__PURE__*/React.createElement("div", {
+    className: "panel",
+    style: {
+      marginBottom: 16
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "panel-title"
+  }, "Add Operator"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'grid',
+      gridTemplateColumns: 'repeat(auto-fill,minmax(160px,1fr))',
+      gap: 8
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "field"
+  }, /*#__PURE__*/React.createElement("label", null, "Name"), /*#__PURE__*/React.createElement("input", {
+    value: newOp.name,
+    onChange: e => setNewOp(n => ({
+      ...n,
+      name: e.target.value
+    }))
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "field"
+  }, /*#__PURE__*/React.createElement("label", null, "Employee Code"), /*#__PURE__*/React.createElement("input", {
+    value: newOp.employee_code,
+    onChange: e => setNewOp(n => ({
+      ...n,
+      employee_code: e.target.value
+    }))
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "field"
+  }, /*#__PURE__*/React.createElement("label", null, "Cell"), /*#__PURE__*/React.createElement("select", {
+    value: newOp.cell_id,
+    onChange: e => setNewOp(n => ({
+      ...n,
+      cell_id: e.target.value
+    }))
+  }, /*#__PURE__*/React.createElement("option", {
+    value: ""
+  }, "\u2014 Select \u2014"), Object.entries(cellsByFloor).map(([fid, cs]) => /*#__PURE__*/React.createElement("optgroup", {
+    key: fid,
+    label: floorMap[fid] || fid
+  }, cs.map(c => /*#__PURE__*/React.createElement("option", {
+    key: c.id,
+    value: c.id
+  }, c.name)))))), /*#__PURE__*/React.createElement("div", {
+    className: "field"
+  }, /*#__PURE__*/React.createElement("label", null, "Shift"), /*#__PURE__*/React.createElement("select", {
+    value: newOp.shift,
+    onChange: e => setNewOp(n => ({
+      ...n,
+      shift: e.target.value
+    }))
+  }, /*#__PURE__*/React.createElement("option", {
+    value: "A"
+  }, "A"), /*#__PURE__*/React.createElement("option", {
+    value: "B"
+  }, "B"), /*#__PURE__*/React.createElement("option", {
+    value: "Both"
+  }, "Both"))), /*#__PURE__*/React.createElement("div", {
+    className: "field"
+  }, /*#__PURE__*/React.createElement("label", null, "Role"), /*#__PURE__*/React.createElement("select", {
+    value: newOp.role,
+    onChange: e => setNewOp(n => ({
+      ...n,
+      role: e.target.value
+    }))
+  }, /*#__PURE__*/React.createElement("option", {
+    value: "Worker"
+  }, "Worker"), /*#__PURE__*/React.createElement("option", {
+    value: "QI"
+  }, "QI")))), /*#__PURE__*/React.createElement("button", {
+    className: "btn primary",
+    onClick: addOp
+  }, "ADD OPERATOR")), /*#__PURE__*/React.createElement("div", {
+    className: "table-wrap"
+  }, /*#__PURE__*/React.createElement("table", {
+    className: "data-table"
+  }, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("th", null, "Name"), /*#__PURE__*/React.createElement("th", null, "Emp Code"), /*#__PURE__*/React.createElement("th", null, "Cell"), /*#__PURE__*/React.createElement("th", null, "Shift"), /*#__PURE__*/React.createElement("th", null, "Role"), /*#__PURE__*/React.createElement("th", null, "Actions"))), /*#__PURE__*/React.createElement("tbody", null, ops.length === 0 && /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+    colSpan: 6
+  }, /*#__PURE__*/React.createElement(Empty, {
+    msg: "No operators"
+  }))), ops.map(o => {
+    const isEdit = editingId === o.id;
+    return /*#__PURE__*/React.createElement("tr", {
+      key: o.id
+    }, /*#__PURE__*/React.createElement("td", null, isEdit ? /*#__PURE__*/React.createElement("input", {
+      value: editRow.name || '',
+      onChange: e => setEditRow(r => ({
+        ...r,
+        name: e.target.value
+      }))
+    }) : /*#__PURE__*/React.createElement("span", {
+      style: {
+        fontWeight: 600
+      }
+    }, o.name)), /*#__PURE__*/React.createElement("td", null, isEdit ? /*#__PURE__*/React.createElement("input", {
+      value: editRow.employee_code || '',
+      onChange: e => setEditRow(r => ({
+        ...r,
+        employee_code: e.target.value
+      })),
+      style: {
+        width: 100
+      }
+    }) : /*#__PURE__*/React.createElement("span", {
+      className: "mono",
+      style: {
+        fontSize: 12
+      }
+    }, o.employee_code)), /*#__PURE__*/React.createElement("td", null, isEdit ? /*#__PURE__*/React.createElement("select", {
+      value: editRow.cell_id || '',
+      onChange: e => setEditRow(r => ({
+        ...r,
+        cell_id: e.target.value
+      })),
+      style: {
+        width: 120
+      }
+    }, allCells.map(c => /*#__PURE__*/React.createElement("option", {
+      key: c.id,
+      value: c.id
+    }, c.name))) : cellMap[o.cell_id] || '?'), /*#__PURE__*/React.createElement("td", null, isEdit ? /*#__PURE__*/React.createElement("select", {
+      value: editRow.shift || 'A',
+      onChange: e => setEditRow(r => ({
+        ...r,
+        shift: e.target.value
+      })),
+      style: {
+        width: 80
+      }
+    }, /*#__PURE__*/React.createElement("option", {
+      value: "A"
+    }, "A"), /*#__PURE__*/React.createElement("option", {
+      value: "B"
+    }, "B"), /*#__PURE__*/React.createElement("option", {
+      value: "Both"
+    }, "Both")) : /*#__PURE__*/React.createElement(ShiftBadge, {
+      shift: o.shift
+    })), /*#__PURE__*/React.createElement("td", null, isEdit ? /*#__PURE__*/React.createElement("select", {
+      value: editRow.role || 'Worker',
+      onChange: e => setEditRow(r => ({
+        ...r,
+        role: e.target.value
+      })),
+      style: {
+        width: 100
+      }
+    }, /*#__PURE__*/React.createElement("option", {
+      value: "Worker"
+    }, "Worker"), /*#__PURE__*/React.createElement("option", {
+      value: "QI"
+    }, "QI")) : /*#__PURE__*/React.createElement("span", {
+      className: `badge ${o.role === 'QI' ? 'amber' : 'gray'}`
+    }, o.role)), /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("div", {
+      className: "row-actions"
+    }, isEdit ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("button", {
+      className: "btn sm success",
+      onClick: () => saveEdit(o.id)
+    }, "SAVE"), /*#__PURE__*/React.createElement("button", {
+      className: "btn sm",
+      onClick: () => setEditingId(null)
+    }, "CANCEL")) : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("button", {
+      className: "btn sm",
+      onClick: () => {
+        setEditingId(o.id);
+        setEditRow({
+          ...o
+        });
+      }
+    }, "EDIT"), /*#__PURE__*/React.createElement("button", {
+      className: "btn sm danger",
+      onClick: () => setConfirm({
+        msg: `Delete "${o.name}"?`,
+        fn: () => delOp(o.id)
+      })
+    }, "DEL")))));
+  })))));
+}
+
+/* PRODUCTS TAB */
+function ProductsTab() {
+  const {
+    data: floors
+  } = useApi('/floors');
+  const [floorId, setFloorId] = useState('');
+  const [cellId, setCellId] = useState('');
+  const [cells, setCells] = useState([]);
+  const [products, setProducts] = useState([]);
+  const [editingZone, setEditingZone] = useState(null); // product object
+  const [dupModal, setDupModal] = useState(null);
+  const [allCells, setAllCells] = useState([]);
+  const [newProd, setNewProd] = useState('');
+  const [confirm, setConfirm] = useState(null);
+  useEffect(() => {
+    api('/cells').then(c => {
+      setAllCells(c);
+    }).catch(() => {});
+  }, []);
+  useEffect(() => {
+    if (!floorId) {
+      setCells([]);
+      setCellId('');
+      return;
+    }
+    api('/cells?floor_id=' + floorId).then(setCells).catch(() => {});
+  }, [floorId]);
+  useEffect(() => {
+    if (!cellId) {
+      setProducts([]);
+      return;
+    }
+    api('/products?cell_id=' + cellId).then(setProducts).catch(() => {});
+  }, [cellId]);
+  async function addProd() {
+    if (!newProd.trim() || !cellId) return;
+    await api('/products', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: newProd.trim(),
+        cell_id: cellId
+      })
+    });
+    setNewProd('');
+    api('/products?cell_id=' + cellId).then(setProducts);
+  }
+  async function delProd(id) {
+    await api('/products/' + id, {
+      method: 'DELETE'
+    });
+    api('/products?cell_id=' + cellId).then(setProducts);
+  }
+  async function dupProd(id, targetCellId, newName) {
+    await api('/products/' + id + '/duplicate', {
+      method: 'POST',
+      body: JSON.stringify({
+        target_cell_id: targetCellId,
+        new_name: newName
+      })
+    });
+    setDupModal(null);
+  }
+  if (editingZone) return /*#__PURE__*/React.createElement(ZoneEditor, {
+    product: editingZone,
+    onBack: () => {
+      setEditingZone(null);
+      api('/products?cell_id=' + cellId).then(setProducts);
+    }
+  });
+  return /*#__PURE__*/React.createElement("div", null, confirm && /*#__PURE__*/React.createElement(Confirm, {
+    msg: confirm.msg,
+    onOk: () => {
+      confirm.fn();
+      setConfirm(null);
+    },
+    onCancel: () => setConfirm(null)
+  }), dupModal && /*#__PURE__*/React.createElement(DuplicateModal, {
+    product: dupModal,
+    allCells: allCells,
+    onConfirm: (tid, nn) => dupProd(dupModal.id, tid, nn),
+    onCancel: () => setDupModal(null)
+  }), /*#__PURE__*/React.createElement("div", {
+    className: "filter-bar",
+    style: {
+      marginBottom: 12
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "field"
+  }, /*#__PURE__*/React.createElement("label", null, "Floor"), /*#__PURE__*/React.createElement("select", {
+    value: floorId,
+    onChange: e => setFloorId(e.target.value),
+    style: {
+      width: 140
+    }
+  }, /*#__PURE__*/React.createElement("option", {
+    value: ""
+  }, "\u2014 Floor \u2014"), (floors || []).map(f => /*#__PURE__*/React.createElement("option", {
+    key: f.id,
+    value: f.id
+  }, f.name)))), /*#__PURE__*/React.createElement("div", {
+    className: "field"
+  }, /*#__PURE__*/React.createElement("label", null, "Cell"), /*#__PURE__*/React.createElement("select", {
+    value: cellId,
+    onChange: e => setCellId(e.target.value),
+    disabled: !floorId,
+    style: {
+      width: 140
+    }
+  }, /*#__PURE__*/React.createElement("option", {
+    value: ""
+  }, "\u2014 Cell \u2014"), cells.map(c => /*#__PURE__*/React.createElement("option", {
+    key: c.id,
+    value: c.id
+  }, c.name))))), cellId && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+    className: "table-wrap",
+    style: {
+      marginBottom: 12
+    }
+  }, /*#__PURE__*/React.createElement("table", {
+    className: "data-table"
+  }, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("th", null, "Product Name"), /*#__PURE__*/React.createElement("th", null, "Image"), /*#__PURE__*/React.createElement("th", null, "Zones"), /*#__PURE__*/React.createElement("th", null, "Actions"))), /*#__PURE__*/React.createElement("tbody", null, products.length === 0 && /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+    colSpan: 4
+  }, /*#__PURE__*/React.createElement(Empty, {
+    msg: "No products"
+  }))), products.map(p => /*#__PURE__*/React.createElement("tr", {
+    key: p.id
+  }, /*#__PURE__*/React.createElement("td", {
+    style: {
+      fontWeight: 600,
+      fontFamily: 'var(--font-h)',
+      fontSize: 15
+    }
+  }, p.name), /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("span", {
+    className: "img-dot",
+    style: {
+      width: 10,
+      height: 10,
+      borderRadius: '50%',
+      background: p._has_image ? 'var(--green)' : 'var(--text3)',
+      display: 'inline-block'
+    }
+  }), " ", p._has_image ? 'Yes' : 'No'), /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("span", {
+    className: "mono"
+  }, (p.zones_json || []).length)), /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("div", {
+    className: "row-actions"
+  }, /*#__PURE__*/React.createElement("button", {
+    className: "btn sm",
+    onClick: () => {
+      api('/products/' + p.id).then(setEditingZone);
+    }
+  }, "\u270F ZONES"), /*#__PURE__*/React.createElement("button", {
+    className: "btn sm",
+    onClick: () => setDupModal(p)
+  }, "\u29C9 DUP"), /*#__PURE__*/React.createElement("button", {
+    className: "btn sm danger",
+    onClick: () => setConfirm({
+      msg: `Delete "${p.name}"?`,
+      fn: () => delProd(p.id)
+    })
+  }, "DEL")))))))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      gap: 8
+    }
+  }, /*#__PURE__*/React.createElement("input", {
+    style: {
+      flex: 1,
+      height: 36,
+      padding: '0 10px',
+      background: 'var(--surface2)',
+      border: '1px solid var(--border2)',
+      borderRadius: 3,
+      color: 'var(--text)',
+      fontFamily: 'var(--font-body)',
+      outline: 'none'
+    },
+    value: newProd,
+    onChange: e => setNewProd(e.target.value),
+    placeholder: "New product name",
+    onKeyDown: e => e.key === 'Enter' && addProd()
+  }), /*#__PURE__*/React.createElement("button", {
+    className: "btn primary",
+    onClick: addProd
+  }, "+ ADD"))));
+}
+function DuplicateModal({
+  product,
+  allCells,
+  onConfirm,
+  onCancel
+}) {
+  const [targetCell, setTargetCell] = useState('');
+  const [newName, setNewName] = useState(product.name + ' (copy)');
+  return /*#__PURE__*/React.createElement("div", {
+    className: "modal-overlay",
+    onClick: onCancel
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "modal-box",
+    onClick: e => e.stopPropagation()
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "modal-head"
+  }, /*#__PURE__*/React.createElement("h3", null, "Duplicate Product")), /*#__PURE__*/React.createElement("div", {
+    className: "modal-body"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "field"
+  }, /*#__PURE__*/React.createElement("label", null, "New Name"), /*#__PURE__*/React.createElement("input", {
+    value: newName,
+    onChange: e => setNewName(e.target.value)
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "field"
+  }, /*#__PURE__*/React.createElement("label", null, "Target Cell"), /*#__PURE__*/React.createElement("select", {
+    value: targetCell,
+    onChange: e => setTargetCell(e.target.value)
+  }, /*#__PURE__*/React.createElement("option", {
+    value: ""
+  }, "\u2014 Select \u2014"), allCells.map(c => /*#__PURE__*/React.createElement("option", {
+    key: c.id,
+    value: c.id
+  }, c.name))))), /*#__PURE__*/React.createElement("div", {
+    className: "modal-foot"
+  }, /*#__PURE__*/React.createElement("button", {
+    className: "btn",
+    onClick: onCancel
+  }, "Cancel"), /*#__PURE__*/React.createElement("button", {
+    className: "btn primary",
+    disabled: !targetCell || !newName,
+    onClick: () => onConfirm(targetCell, newName)
+  }, "DUPLICATE"))));
+}
+function ZoneEditor({product, onBack}) {
+  const [zones, setZones] = useState(product.zones_json || []);
+  const [imgData, setImgData] = useState(product.image_data || null);
+  // Polygon drawing state
+  const [mode, setMode] = useState('polygon'); // 'polygon'
+  const [currentPts, setCurrentPts] = useState([]); // points being drawn [{x,y}]
+  const [mousePos, setMousePos] = useState(null);   // live cursor for preview line
+  const [editingZone, setEditingZone] = useState(null);
+  const [processes, setProcesses] = useState([]);
+  const [operators, setOperators] = useState([]);
+  const [imgNatural, setImgNatural] = useState({w:800,h:600});
+  const [imgRendered, setImgRendered] = useState({w:800,h:600});
+  const imgRef = useRef();
+  const wrapRef = useRef();
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    api('/processes?cell_id=' + product.cell_id).then(setProcesses).catch(()=>{});
+    api('/operators?cell_id=' + product.cell_id).then(setOperators).catch(()=>{});
+  }, []);
+
+  function handleImgLoad(e) {
+    setImgNatural({w: e.target.naturalWidth, h: e.target.naturalHeight});
+    setImgRendered({w: e.target.clientWidth, h: e.target.clientHeight});
+  }
+
+  // Scale from rendered coords → natural image coords
+  function toNatural(x, y) {
+    return {
+      x: Math.round(x * imgNatural.w / imgRendered.w),
+      y: Math.round(y * imgNatural.h / imgRendered.h)
+    };
+  }
+  // Scale from natural → rendered coords (for display)
+  function toRendered(x, y) {
+    return {
+      x: x * imgRendered.w / imgNatural.w,
+      y: y * imgRendered.h / imgNatural.h
+    };
+  }
+
+  function getRelPos(e) {
+    const rect = wrapRef.current.getBoundingClientRect();
+    return {x: e.clientX - rect.left, y: e.clientY - rect.top};
+  }
+
+  // Centroid of a polygon
+  function centroid(pts) {
+    return {
+      x: pts.reduce((s,p)=>s+p.x,0)/pts.length,
+      y: pts.reduce((s,p)=>s+p.y,0)/pts.length
+    };
+  }
+  // Area via shoelace (for label size)
+  function polyArea(pts) {
+    return Math.abs(pts.reduce((s,p,j)=>{
+      const n = pts[(j+1)%pts.length];
+      return s + p.x*n.y - n.x*p.y;
+    },0))/2;
+  }
+
+  // ── Polygon drawing handlers ──
+  function handleSvgClick(e) {
+    if (editingZone !== null) return;
+    e.stopPropagation();
+    const p = getRelPos(e);
+    // Close polygon if clicking near first point (within 12px) and have ≥3 pts
+    if (currentPts.length >= 3) {
+      const first = currentPts[0];
+      if (Math.hypot(p.x - first.x, p.y - first.y) < 12) {
+        finishPolygon();
+        return;
+      }
+    }
+    setCurrentPts(prev => [...prev, p]);
+  }
+
+  function handleSvgMouseMove(e) {
+    if (editingZone !== null) return;
+    setMousePos(getRelPos(e));
+  }
+
+  function handleSvgDoubleClick(e) {
+    if (editingZone !== null) return;
+    e.stopPropagation();
+    if (currentPts.length >= 3) finishPolygon();
+  }
+
+  function finishPolygon() {
+    if (currentPts.length < 3) { setCurrentPts([]); return; }
+    // Convert rendered points to natural image coordinates
+    const naturalPts = currentPts.map(p => toNatural(p.x, p.y));
+    const newZone = {
+      name: 'Zone ' + (zones.length + 1),
+      points: naturalPts,
+      default_process: '',
+      default_operator: ''
+    };
+    setZones(z => [...z, newZone]);
+    setEditingZone(zones.length);
+    setCurrentPts([]);
+    setMousePos(null);
+  }
+
+  function cancelDrawing() {
+    setCurrentPts([]);
+    setMousePos(null);
+  }
+
+  function handleImageUpload(e) {
+    const f = e.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = ev => setImgData(ev.target.result);
+    r.readAsDataURL(f);
+  }
+
+  async function save() {
+    setSaving(true);
+    try {
+      await api('/products/' + product.id, {
+        method: 'PUT',
+        body: JSON.stringify({image_data: imgData, zones_json: zones, name: product.name})
+      });
+      onBack();
+    } catch(e) { alert(e.message); } finally { setSaving(false); }
+  }
+
+  const colors = ['#FF6B6B','#FFE66D','#4ECDC4','#45B7D1','#96CEB4','#DDA0DD','#F7DC6F'];
+
+  // Build preview polygon points string (natural pts converted back to rendered)
+  const previewPts = currentPts.map(p => p.x+','+p.y).join(' ');
+  const livePoint = mousePos ? currentPts.concat([mousePos]) : currentPts;
+
+  return React.createElement("div", null,
+    // ── Top bar ──
+    React.createElement("div", {style:{display:'flex',gap:8,alignItems:'center',marginBottom:16}},
+      React.createElement("button", {className:"btn", onClick: ()=>{ cancelDrawing(); onBack(); }}, "← Back"),
+      React.createElement("h2", {style:{fontSize:18}}, "Zone Editor — ", product.name),
+      React.createElement("div", {style:{flex:1}}),
+      currentPts.length > 0 && React.createElement("button", {className:"btn amber-btn", onClick: cancelDrawing}, "✕ CANCEL DRAWING"),
+      currentPts.length >= 3 && React.createElement("button", {className:"btn success", onClick: finishPolygon}, "✓ CLOSE POLYGON"),
+      React.createElement("button", {className:"btn primary", onClick:save, disabled:saving}, saving ? 'Saving...' : 'SAVE ZONES')
+    ),
+
+    // ── Hint bar ──
+    React.createElement("div", {style:{marginBottom:10,padding:'8px 12px',background:'var(--surface2)',border:'1px solid var(--border)',borderRadius:3,fontFamily:'var(--font-h)',fontSize:11,letterSpacing:'0.1em',color:'var(--text2)',textTransform:'uppercase',display:'flex',gap:16,flexWrap:'wrap'}},
+      React.createElement("span", null, "● CLICK to place points"),
+      React.createElement("span", null, "● CLICK NEAR 1ST POINT or DOUBLE-CLICK to close zone"),
+      React.createElement("span", null, "● Need ≥ 3 points"),
+      currentPts.length > 0 && React.createElement("span", {style:{color:'var(--accent)'}}, "● " + currentPts.length + " POINTS PLACED")
+    ),
+
+    React.createElement("div", {style:{display:'grid',gridTemplateColumns:'1fr 340px',gap:16}},
+
+      // ── Left: image + SVG overlay ──
+      React.createElement("div", null,
+        !imgData
+          ? React.createElement("div", {className:"panel",style:{textAlign:'center',padding:40}},
+              React.createElement("div", {style:{marginBottom:12,color:'var(--text2)',fontFamily:'var(--font-h)'}}, "NO IMAGE UPLOADED"),
+              React.createElement("label", {className:"btn primary",style:{cursor:'pointer'}},
+                "📷 UPLOAD IMAGE",
+                React.createElement("input", {type:"file",accept:"image/*",style:{display:'none'},onChange:handleImageUpload})
+              )
+            )
+          : React.createElement("div", {
+              ref: wrapRef,
+              style:{position:'relative',display:'inline-block',userSelect:'none',maxWidth:'100%',
+                     cursor: currentPts.length === 0 ? 'crosshair' : 'cell'},
+              onClick: handleSvgClick,
+              onMouseMove: handleSvgMouseMove,
+              onDoubleClick: handleSvgDoubleClick
+            },
+              React.createElement("img", {
+                ref: imgRef, src: imgData, onLoad: handleImgLoad,
+                style:{display:'block',maxWidth:'100%',borderRadius:3,pointerEvents:'none'},
+                draggable: false
+              }),
+              React.createElement("svg", {
+                style:{position:'absolute',top:0,left:0,width:'100%',height:'100%'},
+                viewBox: "0 0 "+imgRendered.w+" "+imgRendered.h
+              },
+                // ── Existing zones ──
+                zones.map((z, i) => {
+                  const c = z.color || colors[i % colors.length];
+                  // Support both polygon points[] and legacy rect {x,y,w,h}
+                  const naturalPts = z.points && z.points.length >= 3
+                    ? z.points
+                    : [{x:z.x,y:z.y},{x:z.x+(z.w||0),y:z.y},{x:z.x+(z.w||0),y:z.y+(z.h||0)},{x:z.x,y:z.y+(z.h||0)}];
+                  const renderedPts = naturalPts.map(p => toRendered(p.x, p.y));
+                  const pStr = renderedPts.map(p => p.x+','+p.y).join(' ');
+                  const cen = centroid(renderedPts);
+                  const area = polyArea(renderedPts);
+                  const isEditing = editingZone === i;
+                  return React.createElement("g", {
+                    key: i,
+                    onClick: e => { e.stopPropagation(); if(currentPts.length===0) setEditingZone(i); },
+                    style:{cursor: currentPts.length===0 ? 'pointer' : 'cell'}
+                  },
+                    React.createElement("polygon", {
+                      points: pStr,
+                      fill: c,
+                      opacity: isEditing ? Math.min((z.opacity||0.12)*1.8, 0.5) : (z.opacity||0.12),
+                      stroke: isEditing ? 'white' : c,
+                      strokeWidth: isEditing ? 2 : 1
+                    }),
+                    // Vertex dots for editing zone
+                    isEditing && renderedPts.map((p,vi) =>
+                      React.createElement("circle", {key:vi, cx:p.x, cy:p.y, r:5, fill:'white', stroke:c, strokeWidth:2,
+                        style:{cursor:'move'},
+                        onMouseDown: e => {
+                          e.stopPropagation();
+                          const onMove = mv => {
+                            const pos = {x: mv.clientX - wrapRef.current.getBoundingClientRect().left,
+                                         y: mv.clientY - wrapRef.current.getBoundingClientRect().top};
+                            setZones(zs => zs.map((zn,j) => {
+                              if(j!==i) return zn;
+                              const newPts = [...naturalPts];
+                              newPts[vi] = toNatural(pos.x, pos.y);
+                              return {...zn, points: newPts};
+                            }));
+                          };
+                          const onUp = () => { document.removeEventListener('mousemove',onMove); document.removeEventListener('mouseup',onUp); };
+                          document.addEventListener('mousemove', onMove);
+                          document.addEventListener('mouseup', onUp);
+                        }
+                      })
+                    ),
+                    React.createElement("text", {
+                      x: cen.x, y: cen.y + 4,
+                      textAnchor:"middle", fill:"white",
+                      fontSize: Math.max(9, Math.min(Math.sqrt(area)/8, 16)),
+                      fontFamily:"Share Tech Mono",
+                      style:{pointerEvents:'none'}
+                    }, z.name)
+                  );
+                }),
+
+                // ── In-progress polygon ──
+                currentPts.length > 0 && React.createElement("g", null,
+                  // Filled preview shape
+                  currentPts.length >= 3 && React.createElement("polygon", {
+                    points: livePoint.map(p=>p.x+','+p.y).join(' '),
+                    fill:"rgba(0,229,255,0.15)",
+                    stroke:"none"
+                  }),
+                  // Edge lines
+                  livePoint.length >= 2 && livePoint.map((p,j) => {
+                    if(j===0) return null;
+                    const prev = livePoint[j-1];
+                    return React.createElement("line", {key:j, x1:prev.x,y1:prev.y,x2:p.x,y2:p.y,
+                      stroke:"var(--accent)",strokeWidth:2,strokeDasharray: mousePos && j===livePoint.length-1 ? "4 2" : "none"});
+                  }),
+                  // Close-loop dashed line (live preview back to first)
+                  mousePos && currentPts.length >= 2 && React.createElement("line", {
+                    x1:mousePos.x, y1:mousePos.y,
+                    x2:currentPts[0].x, y2:currentPts[0].y,
+                    stroke:"var(--accent)", strokeWidth:1, strokeDasharray:"3 4", opacity:0.4
+                  }),
+                  // Placed vertex dots
+                  currentPts.map((p,j) => React.createElement("circle", {
+                    key:j, cx:p.x, cy:p.y,
+                    r: j===0 ? 8 : 5,
+                    fill: j===0 ? "var(--accent2)" : "var(--accent)",
+                    stroke:"white", strokeWidth:1.5,
+                    style:{cursor:'pointer'}
+                  })),
+                  // Label on first dot
+                  currentPts.length >= 1 && React.createElement("text", {
+                    x:currentPts[0].x, y:currentPts[0].y-12,
+                    textAnchor:"middle", fill:"var(--accent2)",
+                    fontSize:10, fontFamily:"Share Tech Mono"
+                  }, currentPts.length >= 3 ? "CLICK TO CLOSE" : "START")
+                )
+              )
+            ),
+        imgData && React.createElement("div", {style:{marginTop:8,display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}},
+          React.createElement("label", {className:"btn sm",style:{cursor:'pointer'}},
+            "↑ CHANGE IMAGE",
+            React.createElement("input", {type:"file",accept:"image/*",style:{display:'none'},onChange:handleImageUpload})
+          ),
+          React.createElement("span", {style:{color:'var(--text3)',fontSize:11,fontFamily:'var(--font-h)',letterSpacing:'0.08em'}},
+            currentPts.length === 0 ? "CLICK ON IMAGE TO START POLYGON" : currentPts.length + " POINTS — DOUBLE-CLICK OR CLICK FIRST POINT TO CLOSE"
+          )
+        )
+      ),
+
+      // ── Right: zones list ──
+      React.createElement("div", null,
+        React.createElement("div", {className:"panel"},
+          React.createElement("div", {className:"panel-title"}, "Zones (", zones.length, ")"),
+          zones.length === 0 && React.createElement("div", {style:{color:'var(--text3)',fontSize:12,padding:'8px 0'}},
+            "Click on the image to start drawing polygon zones"
+          ),
+          zones.map((z, i) =>
+            React.createElement("div", {
+              key:i,
+              style:{padding:'8px',background:editingZone===i?'var(--surface2)':'transparent',
+                     borderRadius:3,border:'1px solid',borderColor:editingZone===i?'var(--accent)':'transparent',
+                     marginBottom:4,cursor:'pointer'},
+              onClick:()=>{ if(currentPts.length===0) setEditingZone(editingZone===i?null:i); }
+            },
+              React.createElement("div", {style:{display:'flex',alignItems:'center',gap:6,marginBottom:editingZone===i?8:0}},
+                React.createElement("span", {style:{width:10,height:10,borderRadius:2,background:colors[i%colors.length],flexShrink:0}}),
+                editingZone===i
+                  ? React.createElement("input", {
+                      value:z.name,
+                      onChange:e=>setZones(zs=>zs.map((zn,j)=>j===i?{...zn,name:e.target.value}:zn)),
+                      style:{flex:1,background:'var(--surface)',border:'1px solid var(--border2)',borderRadius:3,padding:'2px 6px',color:'var(--text)',fontFamily:'var(--font-body)'},
+                      onClick:e=>e.stopPropagation()
+                    })
+                  : React.createElement("span", {style:{fontFamily:'var(--font-h)',fontWeight:700,fontSize:13,flex:1}}, z.name),
+                React.createElement("span", {style:{fontFamily:'var(--font-mono)',fontSize:10,color:'var(--text3)'}},
+                  ((z.points||[]).length || 4)+" pts"
+                ),
+                React.createElement("button", {
+                  className:"btn sm danger",
+                  onClick:e=>{e.stopPropagation();setZones(zs=>zs.filter((_,j)=>j!==i));if(editingZone===i)setEditingZone(null);},
+                  style:{padding:'0 6px',minWidth:24}
+                }, "✕")
+              ),
+              editingZone===i && React.createElement("div", {onClick:e=>e.stopPropagation()},
+                React.createElement("div", {className:"field",style:{marginBottom:6}},
+                  React.createElement("label", null, "Default Process"),
+                  React.createElement("select", {
+                    value:z.default_process||'',
+                    onChange:e=>setZones(zs=>zs.map((zn,j)=>j===i?{...zn,default_process:e.target.value}:zn))
+                  },
+                    React.createElement("option", {value:""},"— None —"),
+                    processes.map(p=>React.createElement("option",{key:p.id,value:p.id},p.process_name))
+                  )
+                ),
+                React.createElement("div", {className:"field",style:{marginBottom:6}},
+                  React.createElement("label", null, "Default Operator"),
+                  React.createElement("select", {
+                    value:z.default_operator||'',
+                    onChange:e=>setZones(zs=>zs.map((zn,j)=>j===i?{...zn,default_operator:e.target.value}:zn))
+                  },
+                    React.createElement("option", {value:""},"— None —"),
+                    operators.map(o=>React.createElement("option",{key:o.id,value:o.id},o.name))
+                  )
+                ),
+                React.createElement("div", {style:{display:'grid',gridTemplateColumns:'1fr 1fr',gap:6,marginBottom:0}},
+                  React.createElement("div", {className:"field",style:{marginBottom:0}},
+                    React.createElement("label", null, "Zone Color"),
+                    React.createElement("div", {style:{display:'flex',gap:6,alignItems:'center',flexWrap:'wrap',marginTop:4}},
+                      ['#FF6B6B','#FFE66D','#4ECDC4','#45B7D1','#96CEB4','#DDA0DD','#F7DC6F','#FF9F43','#A29BFE','#FD79A8','#55EFC4','#FDCB6E'].map(col =>
+                        React.createElement("button", {
+                          key:col,
+                          onClick:e=>{e.stopPropagation();setZones(zs=>zs.map((zn,j)=>j===i?{...zn,color:col}:zn));},
+                          style:{
+                            width:20,height:20,borderRadius:3,background:col,border:'2px solid',
+                            borderColor:(z.color||colors[i%colors.length])===col?'white':'transparent',
+                            cursor:'pointer',padding:0,flexShrink:0
+                          }
+                        })
+                      ),
+                      React.createElement("input", {
+                        type:"color",
+                        value:z.color||colors[i%colors.length],
+                        onChange:e=>setZones(zs=>zs.map((zn,j)=>j===i?{...zn,color:e.target.value}:zn)),
+                        title:"Custom color",
+                        style:{width:24,height:24,padding:0,border:'1px solid var(--border2)',borderRadius:3,cursor:'pointer',background:'none'}
+                      })
+                    )
+                  ),
+                  React.createElement("div", {className:"field",style:{marginBottom:0}},
+                    React.createElement("label", null, "Opacity — " + Math.round((z.opacity||0.12)*100) + "%"),
+                    React.createElement("input", {
+                      type:"range", min:"0.05", max:"0.6", step:"0.01",
+                      value:z.opacity||0.12,
+                      onChange:e=>setZones(zs=>zs.map((zn,j)=>j===i?{...zn,opacity:parseFloat(e.target.value)}:zn)),
+                      style:{width:'100%',accentColor:'var(--accent)',cursor:'pointer',marginTop:6}
+                    })
+                  )
+                )
+              )
+            )
+          )
+        )
+      )
+    )
+  );
+}
+
+/* PROCESSES TAB */
+function ProcessesTab() {
+  const {
+    data: floors
+  } = useApi('/floors');
+  const [floorId, setFloorId] = useState('');
+  const [cellId, setCellId] = useState('');
+  const [productId, setProductId] = useState('');
+  const [cells, setCells] = useState([]);
+  const [products, setProducts] = useState([]);
+  const [processes, setProcesses] = useState([]);
+  const [expanded, setExpanded] = useState(null);
+  const [poMap, setPoMap] = useState({});
+  const [allOps, setAllOps] = useState([]);
+  const [newProc, setNewProc] = useState({
+    process_code: '',
+    process_name: ''
+  });
+  const [confirm, setConfirm] = useState(null);
+  useEffect(() => {
+    if (!floorId) {
+      setCells([]);
+      setCellId('');
+      return;
+    }
+    api('/cells?floor_id=' + floorId).then(setCells).catch(() => {});
+  }, [floorId]);
+  useEffect(() => {
+    if (!cellId) {
+      setProducts([]);
+      setProductId('');
+      setProcesses([]);
+      return;
+    }
+    api('/products?cell_id=' + cellId).then(setProducts).catch(() => {});
+    api('/operators?cell_id=' + cellId).then(setAllOps).catch(() => {});
+    loadProcs();
+  }, [cellId]);
+  useEffect(() => {
+    if (cellId) loadProcs();
+  }, [productId]);
+  async function loadProcs() {
+    if (!cellId) return;
+    let url = '/processes?cell_id=' + cellId;
+    if (productId) url += '&product_id=' + productId;
+    api(url).then(setProcesses).catch(() => {});
+  }
+  async function toggleExpand(procId) {
+    if (expanded === procId) {
+      setExpanded(null);
+      return;
+    }
+    setExpanded(procId);
+    if (!poMap[procId]) {
+      const pos = await api('/process-operators?process_id=' + procId);
+      const ops = await api('/operators?process_id=' + procId + '&cell_id=' + cellId);
+      setPoMap(m => ({
+        ...m,
+        [procId]: {
+          pos,
+          ops
+        }
+      }));
+    }
+  }
+  async function addPO(procId, opId) {
+    await api('/process-operators', {
+      method: 'POST',
+      body: JSON.stringify({
+        process_id: procId,
+        operator_id: opId
+      })
+    });
+    const pos = await api('/process-operators?process_id=' + procId);
+    const ops = await api('/operators?process_id=' + procId + '&cell_id=' + cellId);
+    setPoMap(m => ({
+      ...m,
+      [procId]: {
+        pos,
+        ops
+      }
+    }));
+  }
+  async function delPO(procId, poId) {
+    await api('/process-operators/' + poId, {
+      method: 'DELETE'
+    });
+    const pos = await api('/process-operators?process_id=' + procId);
+    const ops = await api('/operators?process_id=' + procId + '&cell_id=' + cellId);
+    setPoMap(m => ({
+      ...m,
+      [procId]: {
+        pos,
+        ops
+      }
+    }));
+  }
+  async function addProc() {
+    if (!newProc.process_name || !cellId) return;
+    await api('/processes', {
+      method: 'POST',
+      body: JSON.stringify({
+        ...newProc,
+        cell_id: cellId,
+        product_id: productId || null
+      })
+    });
+    setNewProc({
+      process_code: '',
+      process_name: ''
+    });
+    loadProcs();
+  }
+  async function delProc(id) {
+    await api('/processes/' + id, {
+      method: 'DELETE'
+    });
+    loadProcs();
+  }
+  return /*#__PURE__*/React.createElement("div", null, confirm && /*#__PURE__*/React.createElement(Confirm, {
+    msg: confirm.msg,
+    onOk: () => {
+      confirm.fn();
+      setConfirm(null);
+    },
+    onCancel: () => setConfirm(null)
+  }), /*#__PURE__*/React.createElement("div", {
+    className: "filter-bar",
+    style: {
+      marginBottom: 12
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "field"
+  }, /*#__PURE__*/React.createElement("label", null, "Floor"), /*#__PURE__*/React.createElement("select", {
+    value: floorId,
+    onChange: e => setFloorId(e.target.value),
+    style: {
+      width: 130
+    }
+  }, /*#__PURE__*/React.createElement("option", {
+    value: ""
+  }, "\u2014"), (floors || []).map(f => /*#__PURE__*/React.createElement("option", {
+    key: f.id,
+    value: f.id
+  }, f.name)))), /*#__PURE__*/React.createElement("div", {
+    className: "field"
+  }, /*#__PURE__*/React.createElement("label", null, "Cell"), /*#__PURE__*/React.createElement("select", {
+    value: cellId,
+    onChange: e => setCellId(e.target.value),
+    disabled: !floorId,
+    style: {
+      width: 130
+    }
+  }, /*#__PURE__*/React.createElement("option", {
+    value: ""
+  }, "\u2014"), cells.map(c => /*#__PURE__*/React.createElement("option", {
+    key: c.id,
+    value: c.id
+  }, c.name)))), /*#__PURE__*/React.createElement("div", {
+    className: "field"
+  }, /*#__PURE__*/React.createElement("label", null, "Product (optional)"), /*#__PURE__*/React.createElement("select", {
+    value: productId,
+    onChange: e => setProductId(e.target.value),
+    disabled: !cellId,
+    style: {
+      width: 160
+    }
+  }, /*#__PURE__*/React.createElement("option", {
+    value: ""
+  }, "All"), products.map(p => /*#__PURE__*/React.createElement("option", {
+    key: p.id,
+    value: p.id
+  }, p.name))))), cellId && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+    className: "table-wrap",
+    style: {
+      marginBottom: 12
+    }
+  }, /*#__PURE__*/React.createElement("table", {
+    className: "data-table"
+  }, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("th", null, "Code"), /*#__PURE__*/React.createElement("th", null, "Process Name"), /*#__PURE__*/React.createElement("th", null, "Scope"), /*#__PURE__*/React.createElement("th", null, "Operators"), /*#__PURE__*/React.createElement("th", null, "Actions"))), /*#__PURE__*/React.createElement("tbody", null, processes.length === 0 && /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+    colSpan: 5
+  }, /*#__PURE__*/React.createElement(Empty, {
+    msg: "No processes"
+  }))), processes.map(p => [/*#__PURE__*/React.createElement("tr", {
+    key: p.id
+  }, /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("span", {
+    className: "mono",
+    style: {
+      color: 'var(--accent)'
+    }
+  }, p.process_code)), /*#__PURE__*/React.createElement("td", {
+    style: {
+      fontWeight: 600
+    }
+  }, p.process_name), /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("span", {
+    className: `badge ${p.product_id ? 'amber' : 'gray'}`
+  }, p.product_id ? 'Product' : 'Cell')), /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("button", {
+    className: "btn sm",
+    onClick: () => toggleExpand(p.id)
+  }, expanded === p.id ? '▲' : '▼', " OPERATORS")), /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("button", {
+    className: "btn sm danger",
+    onClick: () => setConfirm({
+      msg: `Delete process "${p.process_name}"?`,
+      fn: () => delProc(p.id)
+    })
+  }, "DEL"))), expanded === p.id && /*#__PURE__*/React.createElement("tr", {
+    key: p.id + '_exp'
+  }, /*#__PURE__*/React.createElement("td", {
+    colSpan: 5
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "expand-row",
+    style: {
+      padding: '12px 16px',
+      background: 'var(--surface2)'
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "op-assign-list",
+    style: {
+      marginBottom: 8
+    }
+  }, (poMap[p.id]?.ops || []).length === 0 && /*#__PURE__*/React.createElement("span", {
+    style: {
+      color: 'var(--text3)',
+      fontSize: 12
+    }
+  }, "No operators assigned"), (poMap[p.id]?.ops || []).map(o => {
+    const po = (poMap[p.id]?.pos || []).find(x => x.operator_id === o.id);
+    return /*#__PURE__*/React.createElement("span", {
+      key: o.id,
+      style: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: 4,
+        background: 'var(--surface)',
+        border: '1px solid var(--border)',
+        borderRadius: 3,
+        padding: '3px 8px',
+        fontSize: 12
+      }
+    }, o.name, " ", /*#__PURE__*/React.createElement(ShiftBadge, {
+      shift: o.shift
+    }), po && /*#__PURE__*/React.createElement("button", {
+      onClick: () => delPO(p.id, po.id),
+      style: {
+        background: 'none',
+        border: 'none',
+        color: 'var(--red)',
+        cursor: 'pointer',
+        fontSize: 14,
+        lineHeight: 1,
+        padding: '0 2px'
+      }
+    }, "\u2715"));
+  })), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      gap: 8,
+      alignItems: 'center'
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontFamily: 'var(--font-h)',
+      fontSize: 10,
+      letterSpacing: '0.1em',
+      color: 'var(--text3)'
+    }
+  }, "ADD:"), /*#__PURE__*/React.createElement("select", {
+    id: 'addop_' + p.id,
+    style: {
+      height: 30,
+      padding: '0 8px',
+      background: 'var(--surface)',
+      border: '1px solid var(--border2)',
+      borderRadius: 3,
+      color: 'var(--text)',
+      fontFamily: 'var(--font-body)',
+      fontSize: 12
+    }
+  }, /*#__PURE__*/React.createElement("option", {
+    value: ""
+  }, "\u2014 Select Operator \u2014"), allOps.filter(o => !(poMap[p.id]?.ops || []).find(x => x.id === o.id)).map(o => /*#__PURE__*/React.createElement("option", {
+    key: o.id,
+    value: o.id
+  }, o.name))), /*#__PURE__*/React.createElement("button", {
+    className: "btn sm primary",
+    onClick: () => {
+      const sel = document.getElementById('addop_' + p.id);
+      if (sel.value) addPO(p.id, sel.value);
+    }
+  }, "ADD")))))])))), /*#__PURE__*/React.createElement("div", {
+    className: "panel"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "panel-title"
+  }, "Add Process"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      gap: 8,
+      flexWrap: 'wrap',
+      alignItems: 'flex-end'
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "field",
+    style: {
+      marginBottom: 0
+    }
+  }, /*#__PURE__*/React.createElement("label", null, "Process Code"), /*#__PURE__*/React.createElement("input", {
+    value: newProc.process_code,
+    onChange: e => setNewProc(n => ({
+      ...n,
+      process_code: e.target.value
+    })),
+    style: {
+      width: 120
+    }
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "field",
+    style: {
+      marginBottom: 0
+    }
+  }, /*#__PURE__*/React.createElement("label", null, "Process Name"), /*#__PURE__*/React.createElement("input", {
+    value: newProc.process_name,
+    onChange: e => setNewProc(n => ({
+      ...n,
+      process_name: e.target.value
+    })),
+    style: {
+      width: 240
+    }
+  })), /*#__PURE__*/React.createElement("button", {
+    className: "btn primary",
+    onClick: addProc
+  }, "+ ADD")))));
+}
+
+/* DEFECT TYPES TAB */
+function DefectTypesTab() {
+  const {
+    data: dts,
+    reload
+  } = useApi('/defect-types');
+  const [newRM, setNewRM] = useState('');
+  const [newIP, setNewIP] = useState('');
+  const [confirm, setConfirm] = useState(null);
+  async function add(cat, name) {
+    if (!name.trim()) return;
+    await api('/defect-types', {
+      method: 'POST',
+      body: JSON.stringify({
+        category: cat,
+        name: name.trim()
+      })
+    });
+    if (cat === 'raw_material') setNewRM('');else setNewIP('');
+    reload();
+  }
+  async function del(id) {
+    await api('/defect-types/' + id, {
+      method: 'DELETE'
+    });
+    reload();
+  }
+  const rm = (dts || []).filter(d => d.category === 'raw_material');
+  const ip = (dts || []).filter(d => d.category === 'in_process');
+  return /*#__PURE__*/React.createElement("div", {
+    className: "two-col"
+  }, confirm && /*#__PURE__*/React.createElement(Confirm, {
+    msg: confirm.msg,
+    onOk: () => {
+      confirm.fn();
+      setConfirm(null);
+    },
+    onCancel: () => setConfirm(null)
+  }), [['raw_material', 'Raw Material Defects', 'amber', rm, newRM, setNewRM], ['in_process', 'In-Process Defects', 'green', ip, newIP, setNewIP]].map(([cat, label, color, list, nv, sn]) => /*#__PURE__*/React.createElement("div", {
+    key: cat,
+    className: `panel ${color}`
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "panel-title"
+  }, label), /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginBottom: 12
+    }
+  }, list.map((d, i) => /*#__PURE__*/React.createElement("div", {
+    key: d.id,
+    style: {
+      display: 'flex',
+      alignItems: 'center',
+      gap: 8,
+      padding: '6px 0',
+      borderBottom: '1px solid var(--border)'
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "mono",
+    style: {
+      color: 'var(--text3)',
+      fontSize: 11,
+      minWidth: 24
+    }
+  }, String(i + 1).padStart(2, '0')), /*#__PURE__*/React.createElement("span", {
+    style: {
+      flex: 1,
+      fontSize: 13
+    }
+  }, d.name), /*#__PURE__*/React.createElement("button", {
+    className: "btn sm danger",
+    onClick: () => setConfirm({
+      msg: `Delete "${d.name}"?`,
+      fn: () => del(d.id)
+    })
+  }, "\u2715")))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      gap: 8
+    }
+  }, /*#__PURE__*/React.createElement("input", {
+    style: {
+      flex: 1,
+      height: 34,
+      padding: '0 10px',
+      background: 'var(--surface2)',
+      border: '1px solid var(--border2)',
+      borderRadius: 3,
+      color: 'var(--text)',
+      fontFamily: 'var(--font-body)',
+      outline: 'none',
+      fontSize: 13
+    },
+    value: nv,
+    onChange: e => sn(e.target.value),
+    placeholder: "New defect type name",
+    onKeyDown: e => e.key === 'Enter' && add(cat, nv)
+  }), /*#__PURE__*/React.createElement("button", {
+    className: "btn primary sm",
+    onClick: () => add(cat, nv)
+  }, "+")))));
+}
+
+/* THRESHOLDS TAB */
+function ThresholdsTab() {
+  const { data: floors } = useApi('/floors');
+  const { data: allCells } = useApi('/cells');
+  const [thresh, setThresh] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [toast, showToast] = useToast();
+  const [newCellId, setNewCellId] = useState('');
+
+  useEffect(() => {
+    api('/thresholds').then(t => setThresh({
+      global: t.global || { good: 3, watch: 8 },
+      cells: t.cells || {}
+    })).catch(() => {});
+  }, []);
+
+  async function save() {
+    setSaving(true);
+    try {
+      await api('/thresholds', { method: 'PUT', body: JSON.stringify(thresh) });
+      showToast('✓ THRESHOLDS SAVED');
+    } catch(e) { alert(e.message); } finally { setSaving(false); }
+  }
+
+  function setGlobal(field, val) {
+    const v = parseFloat(val);
+    if (isNaN(v) || v < 0 || v > 100) return;
+    setThresh(t => ({ ...t, global: { ...t.global, [field]: v } }));
+  }
+
+  function setCellOverride(cellId, field, val) {
+    const v = parseFloat(val);
+    if (isNaN(v) || v < 0 || v > 100) return;
+    setThresh(t => ({
+      ...t,
+      cells: {
+        ...t.cells,
+        [cellId]: { ...(t.cells[cellId] || t.global), [field]: v }
+      }
+    }));
+  }
+
+  function clearCellOverride(cellId) {
+    setThresh(t => {
+      const cells = { ...t.cells };
+      delete cells[cellId];
+      return { ...t, cells };
+    });
+  }
+
+  function addCellOverride(cellId) {
+    if (!cellId || (thresh.cells && thresh.cells[cellId])) return;
+    setThresh(t => ({
+      ...t,
+      cells: {
+        ...t.cells,
+        [cellId]: { ...t.global }
+      }
+    }));
+  }
+
+  if (!thresh) return React.createElement(Loading, null);
+
+  const g = thresh.global;
+  const cellMap = Object.fromEntries((allCells||[]).map(c => [c.id, c]));
+  const floorMap = Object.fromEntries((floors||[]).map(f => [f.id, f.name]));
+  const overrideCellIds = Object.keys(thresh.cells || {});
+  const availableCells = (allCells||[]).filter(c => !thresh.cells?.[c.id]);
+
+  function ThreshRow({ good, watch, onChange, label, onClear }) {
+    // Validate: good must be < watch
+    const goodInvalid = parseFloat(good) >= parseFloat(watch);
+    return React.createElement('div', {
+      style: {
+        display: 'grid',
+        gridTemplateColumns: label ? '180px 1fr 1fr 100px auto' : '1fr 1fr 100px',
+        gap: 10, alignItems: 'center', padding: '10px 0',
+        borderBottom: '1px solid var(--border)'
+      }
+    },
+      label && React.createElement('div', { style: { fontFamily: 'var(--font-h)', fontSize: 13, fontWeight: 700 }}, label),
+
+      // GOOD threshold
+      React.createElement('div', { style: { display: 'flex', alignItems: 'center', gap: 6 }},
+        React.createElement('span', { style: { fontFamily: 'var(--font-h)', fontSize: 9, letterSpacing: '0.12em', color: 'var(--green)', textTransform: 'uppercase', whiteSpace: 'nowrap' }}, '● GOOD ≤'),
+        React.createElement('input', {
+          type: 'number', min: 0, max: 99, step: 0.5,
+          value: good,
+          onChange: e => onChange('good', e.target.value),
+          style: {
+            width: 64, height: 34, padding: '0 8px', textAlign: 'center',
+            background: 'var(--surface2)', border: '2px solid',
+            borderColor: goodInvalid ? 'var(--red)' : 'var(--green)',
+            borderRadius: 3, color: 'var(--text)', fontFamily: 'var(--font-mono)',
+            fontSize: 15, fontWeight: 700, outline: 'none'
+          }
+        }),
+        React.createElement('span', { style: { fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--text3)' }}, '%')
+      ),
+
+      // WATCH threshold
+      React.createElement('div', { style: { display: 'flex', alignItems: 'center', gap: 6 }},
+        React.createElement('span', { style: { fontFamily: 'var(--font-h)', fontSize: 9, letterSpacing: '0.12em', color: 'var(--amber)', textTransform: 'uppercase', whiteSpace: 'nowrap' }}, '● WATCH ≤'),
+        React.createElement('input', {
+          type: 'number', min: 0, max: 100, step: 0.5,
+          value: watch,
+          onChange: e => onChange('watch', e.target.value),
+          style: {
+            width: 64, height: 34, padding: '0 8px', textAlign: 'center',
+            background: 'var(--surface2)', border: '2px solid',
+            borderColor: goodInvalid ? 'var(--red)' : 'var(--amber)',
+            borderRadius: 3, color: 'var(--text)', fontFamily: 'var(--font-mono)',
+            fontSize: 15, fontWeight: 700, outline: 'none'
+          }
+        }),
+        React.createElement('span', { style: { fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--text3)' }}, '%')
+      ),
+
+      // ALERT preview
+      React.createElement('div', { style: { display: 'flex', alignItems: 'center', gap: 6 }},
+        React.createElement('span', { style: { fontFamily: 'var(--font-h)', fontSize: 9, letterSpacing: '0.12em', color: 'var(--red)', textTransform: 'uppercase', whiteSpace: 'nowrap' }}, '● ALERT >'),
+        React.createElement('span', { style: { fontFamily: 'var(--font-mono)', fontSize: 15, fontWeight: 700, color: 'var(--red)' }}, watch + '%')
+      ),
+
+      onClear && React.createElement('button', { className: 'btn sm danger', onClick: onClear }, '✕ RESET')
+    );
+  }
+
+  function StatusPreview({ good, watch }) {
+    return React.createElement('div', { style: { display: 'flex', gap: 8, marginTop: 6, flexWrap: 'wrap' }},
+      [
+        { label: 'GOOD', color: 'var(--green)', bg: 'var(--green-dim)', ex: `≤ ${good}%` },
+        { label: 'WATCH', color: 'var(--amber)', bg: 'var(--amber-dim)', ex: `${good}–${watch}%` },
+        { label: 'ALERT', color: 'var(--red)', bg: 'var(--red-dim)', ex: `> ${watch}%` },
+        { label: 'NO DATA', color: 'var(--text3)', bg: 'var(--surface2)', ex: '—' }
+      ].map(({ label, color, bg, ex }) =>
+        React.createElement('div', { key: label, style: {
+          padding: '4px 10px', borderRadius: 3, border: '1px solid', borderColor: color,
+          background: bg, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1
+        }},
+          React.createElement('span', { style: { fontFamily: 'var(--font-mono)', fontSize: 18, color, fontWeight: 700, lineHeight: 1 }}, label === 'NO DATA' ? '—' : ex),
+          React.createElement('span', { style: { fontFamily: 'var(--font-h)', fontSize: 9, letterSpacing: '0.12em', color, textTransform: 'uppercase' }}, label)
+        )
+      )
+    );
+  }
+
+  // Cells grouped by floor for "add override" dropdown
+  const cellsByFloor = (allCells||[]).reduce((acc, c) => {
+    if (!thresh?.cells?.[c.id]) (acc[c.floor_id] = acc[c.floor_id] || []).push(c);
+    return acc;
+  }, {});
+
+  return React.createElement('div', { style: { maxWidth: 860 }},
+    toast && React.createElement(Toast, { msg: toast }),
+
+    // ── Global thresholds ──
+    React.createElement('div', { className: 'panel', style: { marginBottom: 20 }},
+      React.createElement('div', { className: 'panel-title' }, 'Global Thresholds'),
+      React.createElement('p', { style: { color: 'var(--text3)', fontSize: 12, marginBottom: 14, fontFamily: 'var(--font-h)', letterSpacing: '0.06em' }},
+        'Applied to all cells that do not have a per-cell override.'
+      ),
+
+      React.createElement('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr 100px', gap: 10, alignItems: 'center', padding: '10px 0', borderBottom: '1px solid var(--border)' }},
+        React.createElement('div', { style: { display: 'flex', alignItems: 'center', gap: 6 }},
+          React.createElement('span', { style: { fontFamily: 'var(--font-h)', fontSize: 9, letterSpacing: '0.12em', color: 'var(--green)', textTransform: 'uppercase', whiteSpace: 'nowrap' }}, '● GOOD ≤'),
+          React.createElement('input', {
+            type: 'number', min: 0, max: 99, step: 0.5,
+            value: g.good,
+            onChange: e => setGlobal('good', e.target.value),
+            style: { width: 70, height: 38, padding: '0 8px', textAlign: 'center', background: 'var(--surface2)', border: '2px solid var(--green)', borderRadius: 3, color: 'var(--text)', fontFamily: 'var(--font-mono)', fontSize: 16, fontWeight: 700, outline: 'none' }
+          }),
+          React.createElement('span', { style: { fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--text3)' }}, '%')
+        ),
+        React.createElement('div', { style: { display: 'flex', alignItems: 'center', gap: 6 }},
+          React.createElement('span', { style: { fontFamily: 'var(--font-h)', fontSize: 9, letterSpacing: '0.12em', color: 'var(--amber)', textTransform: 'uppercase', whiteSpace: 'nowrap' }}, '● WATCH ≤'),
+          React.createElement('input', {
+            type: 'number', min: 0, max: 100, step: 0.5,
+            value: g.watch,
+            onChange: e => setGlobal('watch', e.target.value),
+            style: { width: 70, height: 38, padding: '0 8px', textAlign: 'center', background: 'var(--surface2)', border: '2px solid var(--amber)', borderRadius: 3, color: 'var(--text)', fontFamily: 'var(--font-mono)', fontSize: 16, fontWeight: 700, outline: 'none' }
+          }),
+          React.createElement('span', { style: { fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--text3)' }}, '%')
+        ),
+        React.createElement('div', { style: { display: 'flex', alignItems: 'center', gap: 6 }},
+          React.createElement('span', { style: { fontFamily: 'var(--font-h)', fontSize: 9, letterSpacing: '0.12em', color: 'var(--red)', textTransform: 'uppercase', whiteSpace: 'nowrap' }}, '● ALERT >'),
+          React.createElement('span', { style: { fontFamily: 'var(--font-mono)', fontSize: 16, fontWeight: 700, color: 'var(--red)' }}, g.watch + '%')
+        )
+      ),
+
+      React.createElement(StatusPreview, { good: g.good, watch: g.watch })
+    ),
+
+    // ── Per-cell overrides ──
+    React.createElement('div', { className: 'panel green', style: { marginBottom: 16 }},
+      React.createElement('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }},
+        React.createElement('div', { className: 'panel-title', style: { marginBottom: 0 }}, 'Per-Cell Overrides'),
+        React.createElement('div', { style: { display: 'flex', gap: 8, alignItems: 'center' }},
+          React.createElement('select', {
+            value: newCellId,
+            onChange: e => setNewCellId(e.target.value),
+            style: { height: 32, padding: '0 8px', background: 'var(--surface2)', border: '1px solid var(--border2)', borderRadius: 3, color: 'var(--text)', fontFamily: 'var(--font-body)', fontSize: 13, outline: 'none' }
+          },
+            React.createElement('option', { value: '' }, '— Add cell override —'),
+            Object.entries(cellsByFloor).map(([fid, cs]) =>
+              React.createElement('optgroup', { key: fid, label: floorMap[fid] || fid },
+                cs.map(c => React.createElement('option', { key: c.id, value: c.id }, c.name))
+              )
+            )
+          ),
+          React.createElement('button', {
+            className: 'btn sm primary',
+            disabled: !newCellId,
+            onClick: () => { addCellOverride(newCellId); setNewCellId(''); }
+          }, '+ ADD')
+        )
+      ),
+
+      overrideCellIds.length === 0
+        ? React.createElement('div', { style: { color: 'var(--text3)', fontFamily: 'var(--font-h)', fontSize: 12, letterSpacing: '0.1em', padding: '8px 0' }},
+            'No per-cell overrides — all cells use global thresholds. Use the dropdown above to add one.'
+          )
+        : React.createElement('div', null,
+            // Column headers
+            React.createElement('div', { style: { display: 'grid', gridTemplateColumns: '180px 1fr 1fr 100px auto', gap: 10, padding: '6px 0', borderBottom: '2px solid var(--border)' }},
+              React.createElement('div', { style: { fontFamily: 'var(--font-h)', fontSize: 9, letterSpacing: '0.14em', color: 'var(--text3)', textTransform: 'uppercase' }}, 'Cell'),
+              React.createElement('div', { style: { fontFamily: 'var(--font-h)', fontSize: 9, letterSpacing: '0.14em', color: 'var(--green)', textTransform: 'uppercase' }}, '● Good Threshold'),
+              React.createElement('div', { style: { fontFamily: 'var(--font-h)', fontSize: 9, letterSpacing: '0.14em', color: 'var(--amber)', textTransform: 'uppercase' }}, '● Watch Threshold'),
+              React.createElement('div', { style: { fontFamily: 'var(--font-h)', fontSize: 9, letterSpacing: '0.14em', color: 'var(--red)', textTransform: 'uppercase' }}, '● Alert Above'),
+              React.createElement('div', null)
+            ),
+            overrideCellIds.map(cellId => {
+              const cell = cellMap[cellId];
+              const ct = thresh.cells[cellId];
+              if (!ct) return null;
+              const goodInvalid = parseFloat(ct.good) >= parseFloat(ct.watch);
+              return React.createElement('div', {
+                key: cellId,
+                style: { display: 'grid', gridTemplateColumns: '180px 1fr 1fr 100px auto', gap: 10, alignItems: 'center', padding: '10px 0', borderBottom: '1px solid var(--border)' }
+              },
+                // Cell name + floor
+                React.createElement('div', null,
+                  React.createElement('div', { style: { fontFamily: 'var(--font-h)', fontSize: 13, fontWeight: 700 }}, cell ? cell.name : cellId),
+                  cell && React.createElement('div', { style: { fontFamily: 'var(--font-h)', fontSize: 9, letterSpacing: '0.1em', color: 'var(--text3)', textTransform: 'uppercase' }}, floorMap[cell.floor_id] || '')
+                ),
+                // Good input
+                React.createElement('div', { style: { display: 'flex', alignItems: 'center', gap: 5 }},
+                  React.createElement('input', {
+                    type: 'number', min: 0, max: 99, step: 0.5,
+                    value: ct.good,
+                    onChange: e => setCellOverride(cellId, 'good', e.target.value),
+                    style: { width: 64, height: 34, padding: '0 8px', textAlign: 'center', background: 'var(--surface2)', border: '2px solid', borderColor: goodInvalid ? 'var(--red)' : 'var(--green)', borderRadius: 3, color: 'var(--text)', fontFamily: 'var(--font-mono)', fontSize: 15, fontWeight: 700, outline: 'none' }
+                  }),
+                  React.createElement('span', { style: { fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--text3)' }}, '%')
+                ),
+                // Watch input
+                React.createElement('div', { style: { display: 'flex', alignItems: 'center', gap: 5 }},
+                  React.createElement('input', {
+                    type: 'number', min: 0, max: 100, step: 0.5,
+                    value: ct.watch,
+                    onChange: e => setCellOverride(cellId, 'watch', e.target.value),
+                    style: { width: 64, height: 34, padding: '0 8px', textAlign: 'center', background: 'var(--surface2)', border: '2px solid', borderColor: goodInvalid ? 'var(--red)' : 'var(--amber)', borderRadius: 3, color: 'var(--text)', fontFamily: 'var(--font-mono)', fontSize: 15, fontWeight: 700, outline: 'none' }
+                  }),
+                  React.createElement('span', { style: { fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--text3)' }}, '%')
+                ),
+                // Alert preview
+                React.createElement('div', { style: { display: 'flex', alignItems: 'center', gap: 4 }},
+                  React.createElement('span', { style: { fontFamily: 'var(--font-mono)', fontSize: 15, fontWeight: 700, color: 'var(--red)' }}, '> ' + ct.watch + '%')
+                ),
+                // Clear button
+                React.createElement('button', { className: 'btn sm danger', onClick: () => clearCellOverride(cellId) }, '✕ RESET')
+              );
+            })
+          )
+    ),
+
+    // ── Save button ──
+    React.createElement('div', { style: { display: 'flex', gap: 10, alignItems: 'center' }},
+      React.createElement('button', { className: 'btn primary lg', onClick: save, disabled: saving },
+        saving ? 'Saving…' : '💾 SAVE ALL THRESHOLDS'
+      ),
+      React.createElement('span', { style: { fontFamily: 'var(--font-h)', fontSize: 11, letterSpacing: '0.08em', color: 'var(--text3)' }},
+        'Changes apply immediately to Executive Dashboard after save'
+      )
+    )
+  );
+}
+
+
+/* IMPORT TAB */
+function ImportTab() {
+  const [importing, setImporting] = useState(false);
+  const [result, setResult] = useState(null);
+  const [err, setErr] = useState(null);
+  function downloadTemplate() {
+    const wb = XLSX.utils.book_new();
+    const procs = [['Floor', 'Cell', 'Process Code', 'Process Name'], ['Floor 1', 'Cell A', 'PC001', 'Front Panel Stitch'], ['Floor 1', 'Cell A', 'PC002', 'Collar Attach']];
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(procs), 'processes');
+    const ops = [['Name', 'Cell', 'Employee Code', 'Shift', 'Role'], ['John Doe', 'Cell A', 'EMP001', 'A', 'Worker'], ['Jane QI', 'Cell A', 'EMP002', 'B', 'QI']];
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(ops), 'Sheet3');
+    const defects = [['Raw Material', 'In-Process'], ['Fabric Defect', 'Skip Stitch'], ['Cutting Improper', 'Open Seam']];
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(defects), 'list of cause of defects');
+    XLSX.writeFile(wb, 'tynor_import_template.xlsx');
+  }
+  async function handleFile(e) {
+    const f = e.target.files[0];
+    if (!f) return;
+    setImporting(true);
+    setErr(null);
+    setResult(null);
+    try {
+      const ab = await f.arrayBuffer();
+      const wb = XLSX.read(ab, {
+        type: 'array'
+      });
+      const procsSheet = wb.Sheets['processes'];
+      let processes = [];
+      if (procsSheet) {
+        const rows = XLSX.utils.sheet_to_json(procsSheet, {
+          header: 1
+        });
+        processes = rows.slice(1).filter(r => r[3]);
+      }
+
+      // Parse Sheet3 for operators
+      const opsSheet = wb.Sheets['Sheet3'];
+      let operators = [];
+      if (opsSheet) {
+        const rows = XLSX.utils.sheet_to_json(opsSheet, {
+          header: 1
+        });
+        let currentCell = '',
+          currentShift = '';
+        rows.slice(1).forEach(row => {
+          const col0 = String(row[0] || '').trim();
+          if (!col0) return;
+          if (col0.toUpperCase().includes('SHIFT A')) {
+            currentShift = 'A';
+            return;
+          }
+          if (col0.toUpperCase().includes('SHIFT B')) {
+            currentShift = 'B';
+            return;
+          }
+          if (col0.toUpperCase().startsWith('CELL') || !row[2]) {
+            currentCell = col0;
+            return;
+          }
+          const name = col0;
+          const empCode = row[row.length - 1];
+          const isQI = name.toLowerCase().startsWith('qi ');
+          operators.push({
+            name: isQI ? name.slice(3) : name,
+            cell: currentCell,
+            employee_code: String(empCode || ''),
+            shift: currentShift || 'A',
+            role: isQI ? 'QI' : 'Worker'
+          });
+        });
+      }
+      const defSheet = wb.Sheets['list of cause of defects'];
+      let defects = [];
+      if (defSheet) {
+        const rows = XLSX.utils.sheet_to_json(defSheet, {
+          header: 1
+        });
+        defects = rows.slice(1).filter(r => r[0] || r[1]);
+      }
+      const res = await api('/import/data', {
+        method: 'POST',
+        body: JSON.stringify({
+          processes,
+          operators,
+          defects
+        })
+      });
+      setResult(res);
+    } catch (e) {
+      setErr(e.message);
+    } finally {
+      setImporting(false);
+      e.target.value = '';
+    }
+  }
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      maxWidth: 600
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "panel",
+    style: {
+      marginBottom: 16
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "panel-title"
+  }, "Excel Import"), /*#__PURE__*/React.createElement("p", {
+    style: {
+      color: 'var(--text2)',
+      fontSize: 13,
+      marginBottom: 16,
+      lineHeight: 1.6
+    }
+  }, "Upload an XLSX file with sheets: ", /*#__PURE__*/React.createElement("span", {
+    className: "mono",
+    style: {
+      color: 'var(--accent)'
+    }
+  }, "processes"), ", ", /*#__PURE__*/React.createElement("span", {
+    className: "mono",
+    style: {
+      color: 'var(--accent)'
+    }
+  }, "Sheet3"), " (operators), and ", /*#__PURE__*/React.createElement("span", {
+    className: "mono",
+    style: {
+      color: 'var(--accent)'
+    }
+  }, "list of cause of defects"), "."), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      gap: 8,
+      marginBottom: 16
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    className: "btn",
+    onClick: downloadTemplate
+  }, "\u2B07 DOWNLOAD TEMPLATE"), /*#__PURE__*/React.createElement("label", {
+    className: `btn primary${importing ? ' disabled' : ''}`,
+    style: {
+      cursor: 'pointer'
+    }
+  }, importing ? '⏳ Importing...' : '📥 UPLOAD XLSX', /*#__PURE__*/React.createElement("input", {
+    type: "file",
+    accept: ".xlsx,.xls",
+    style: {
+      display: 'none'
+    },
+    onChange: handleFile,
+    disabled: importing
+  }))), err && /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: 'var(--red)',
+      fontFamily: 'var(--font-mono)',
+      fontSize: 12,
+      padding: '8px',
+      background: 'var(--red-dim)',
+      borderRadius: 3
+    }
+  }, err), result && /*#__PURE__*/React.createElement("div", {
+    style: {
+      background: 'var(--green-dim)',
+      border: '1px solid var(--green)',
+      borderRadius: 3,
+      padding: '12px'
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontFamily: 'var(--font-h)',
+      color: 'var(--green)',
+      fontSize: 14,
+      fontWeight: 700,
+      marginBottom: 8
+    }
+  }, "\u2713 IMPORT COMPLETE"), /*#__PURE__*/React.createElement("div", {
+    className: "mono",
+    style: {
+      fontSize: 13
+    }
+  }, "Processes added: ", result.added?.processes || 0, /*#__PURE__*/React.createElement("br", null), "Operators added: ", result.added?.operators || 0, /*#__PURE__*/React.createElement("br", null), "Defect types added: ", result.added?.defect_types || 0))), /*#__PURE__*/React.createElement("div", {
+    className: "panel plain"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "panel-title"
+  }, "Template Format"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 12,
+      color: 'var(--text2)',
+      lineHeight: 1.8
+    }
+  }, /*#__PURE__*/React.createElement("strong", {
+    style: {
+      color: 'var(--text)'
+    }
+  }, "processes sheet:"), " Floor | Cell | Process Code | Process Name", /*#__PURE__*/React.createElement("br", null), /*#__PURE__*/React.createElement("strong", {
+    style: {
+      color: 'var(--text)'
+    }
+  }, "Sheet3 (operators):"), " Rows with \"SHIFT A\" / \"SHIFT B\" markers. \"Qi \" prefix = QI role. Last column = employee code.", /*#__PURE__*/React.createElement("br", null), /*#__PURE__*/React.createElement("strong", {
+    style: {
+      color: 'var(--text)'
+    }
+  }, "list of cause of defects:"), " Raw Material | In-Process (2 columns)")));
+}
+
+/* ── REPORTS ── */
+function Reports() {
+  const today = new Date().toISOString().split('T')[0];
+  const [date, setDate] = useState(today);
+  const [cellId, setCellId] = useState('');
+  const [shift, setShift] = useState('');
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const {
+    data: cells
+  } = useApi('/cells');
+  async function load() {
+    setLoading(true);
+    try {
+      let url = '/reports/summary?report_date=' + date;
+      if (cellId) url += '&cell_id=' + cellId;
+      if (shift) url += '&shift=' + shift;
+      const d = await api(url);
+      setData(d);
+    } catch (e) {
+      alert(e.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+  function exportCSV() {
+    let url = '/api/reports/export?report_date=' + date;
+    if (cellId) url += '&cell_id=' + cellId;
+    if (shift) url += '&shift=' + shift;
+    window.location.href = url;
+  }
+  const COLORS = ['#00E5FF', '#00FF88', '#FFB300', '#FF6B6B', '#4ECDC4', '#45B7D1', '#DDA0DD'];
+  return /*#__PURE__*/React.createElement("div", {
+    className: "page",
+    style: {
+      minHeight: '100vh'
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "topnav"
+  }, /*#__PURE__*/React.createElement(Link, {
+    to: "/",
+    className: "brand"
+  }, "TYNOR ", /*#__PURE__*/React.createElement("span", null, "REPORTS")), /*#__PURE__*/React.createElement("div", {
+    className: "nav-spacer"
+  }), /*#__PURE__*/React.createElement(ThemeToggle, null)), /*#__PURE__*/React.createElement("div", {
+    className: "container",
+    style: {
+      padding: '20px 16px'
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "filter-bar",
+    style: {
+      marginBottom: 20
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "field"
+  }, /*#__PURE__*/React.createElement("label", null, "Date"), /*#__PURE__*/React.createElement("input", {
+    type: "date",
+    value: date,
+    onChange: e => setDate(e.target.value),
+    style: {
+      width: 160
+    }
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "field"
+  }, /*#__PURE__*/React.createElement("label", null, "Cell"), /*#__PURE__*/React.createElement("select", {
+    value: cellId,
+    onChange: e => setCellId(e.target.value),
+    style: {
+      width: 150
+    }
+  }, /*#__PURE__*/React.createElement("option", {
+    value: ""
+  }, "All Cells"), (cells || []).map(c => /*#__PURE__*/React.createElement("option", {
+    key: c.id,
+    value: c.id
+  }, c.name)))), /*#__PURE__*/React.createElement("div", {
+    className: "field"
+  }, /*#__PURE__*/React.createElement("label", null, "Shift"), /*#__PURE__*/React.createElement("select", {
+    value: shift,
+    onChange: e => setShift(e.target.value),
+    style: {
+      width: 120
+    }
+  }, /*#__PURE__*/React.createElement("option", {
+    value: ""
+  }, "All"), /*#__PURE__*/React.createElement("option", {
+    value: "A"
+  }, "A"), /*#__PURE__*/React.createElement("option", {
+    value: "B"
+  }, "B"))), /*#__PURE__*/React.createElement("button", {
+    className: "btn primary",
+    onClick: load,
+    style: {
+      alignSelf: 'flex-end'
+    }
+  }, loading ? 'Loading...' : 'LOAD'), /*#__PURE__*/React.createElement("button", {
+    className: "btn",
+    onClick: exportCSV,
+    style: {
+      alignSelf: 'flex-end'
+    }
+  }, "\u2B07 CSV")), data && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'grid',
+      gridTemplateColumns: 'repeat(auto-fill,minmax(180px,1fr))',
+      gap: 12,
+      marginBottom: 24
+    }
+  }, [['Total Defects', data.total_defects, 'var(--accent)'], ['Defect Types', data.defect_type_count, 'var(--amber)'], ['Operators Flagged', data.operators_flagged, 'var(--red)'], ['Processes Flagged', data.processes_flagged, 'var(--accent2)']].map(([l, v, c]) => /*#__PURE__*/React.createElement("div", {
+    key: l,
+    className: "stat-tile",
+    style: {
+      borderLeftColor: c
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "label"
+  }, l), /*#__PURE__*/React.createElement("div", {
+    className: "value",
+    style: {
+      color: c
+    }
+  }, v)))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'grid',
+      gridTemplateColumns: 'repeat(auto-fill,minmax(460px,1fr))',
+      gap: 16
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "chart-panel"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "panel-title"
+  }, "Defects by Type"), data.by_type.length === 0 ? /*#__PURE__*/React.createElement(Empty, {
+    msg: "No data"
+  }) : /*#__PURE__*/React.createElement(ResponsiveContainer, {
+    width: "100%",
+    height: Math.max(200, data.by_type.length * 28)
+  }, /*#__PURE__*/React.createElement(BarChart, {
+    data: data.by_type.slice(0, 15),
+    layout: "vertical",
+    margin: {
+      left: 8,
+      right: 16,
+      top: 4,
+      bottom: 4
+    }
+  }, /*#__PURE__*/React.createElement(CartesianGrid, {
+    strokeDasharray: "3 3",
+    stroke: "var(--border)"
+  }), /*#__PURE__*/React.createElement(XAxis, {
+    type: "number",
+    tick: {
+      fill: 'var(--text2)',
+      fontFamily: 'Share Tech Mono',
+      fontSize: 11
+    }
+  }), /*#__PURE__*/React.createElement(YAxis, {
+    type: "category",
+    dataKey: "name",
+    tick: {
+      fill: 'var(--text)',
+      fontFamily: 'Barlow Condensed',
+      fontSize: 12,
+      fontWeight: 600
+    },
+    width: 160
+  }), /*#__PURE__*/React.createElement(Tooltip, {
+    contentStyle: {
+      background: 'var(--surface)',
+      border: '1px solid var(--border)',
+      borderRadius: 3,
+      fontFamily: 'Share Tech Mono'
+    }
+  }), /*#__PURE__*/React.createElement(Bar, {
+    dataKey: "count",
+    fill: "var(--accent)",
+    radius: [0, 2, 2, 0]
+  })))), /*#__PURE__*/React.createElement("div", {
+    className: "chart-panel"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "panel-title"
+  }, "Defects by Operator"), data.by_operator.length === 0 ? /*#__PURE__*/React.createElement(Empty, {
+    msg: "No data"
+  }) : /*#__PURE__*/React.createElement(ResponsiveContainer, {
+    width: "100%",
+    height: Math.max(200, data.by_operator.length * 28)
+  }, /*#__PURE__*/React.createElement(BarChart, {
+    data: data.by_operator.slice(0, 15),
+    layout: "vertical",
+    margin: {
+      left: 8,
+      right: 16,
+      top: 4,
+      bottom: 4
+    }
+  }, /*#__PURE__*/React.createElement(CartesianGrid, {
+    strokeDasharray: "3 3",
+    stroke: "var(--border)"
+  }), /*#__PURE__*/React.createElement(XAxis, {
+    type: "number",
+    tick: {
+      fill: 'var(--text2)',
+      fontFamily: 'Share Tech Mono',
+      fontSize: 11
+    }
+  }), /*#__PURE__*/React.createElement(YAxis, {
+    type: "category",
+    dataKey: "name",
+    tick: {
+      fill: 'var(--text)',
+      fontFamily: 'Barlow Condensed',
+      fontSize: 12,
+      fontWeight: 600
+    },
+    width: 140
+  }), /*#__PURE__*/React.createElement(Tooltip, {
+    contentStyle: {
+      background: 'var(--surface)',
+      border: '1px solid var(--border)',
+      borderRadius: 3
+    }
+  }), /*#__PURE__*/React.createElement(Bar, {
+    dataKey: "count",
+    fill: "var(--amber)",
+    radius: [0, 2, 2, 0]
+  })))), /*#__PURE__*/React.createElement("div", {
+    className: "chart-panel"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "panel-title"
+  }, "Defects by Process"), data.by_process.length === 0 ? /*#__PURE__*/React.createElement(Empty, {
+    msg: "No data"
+  }) : /*#__PURE__*/React.createElement(ResponsiveContainer, {
+    width: "100%",
+    height: 300
+  }, /*#__PURE__*/React.createElement(PieChart, null, /*#__PURE__*/React.createElement(Pie, {
+    data: data.by_process,
+    dataKey: "count",
+    nameKey: "name",
+    cx: "50%",
+    cy: "50%",
+    outerRadius: 110,
+    label: ({
+      name,
+      percent
+    }) => `${name} ${(percent * 100).toFixed(0)}%`,
+    labelLine: true
+  }, data.by_process.map((_, i) => /*#__PURE__*/React.createElement(Cell, {
+    key: i,
+    fill: COLORS[i % COLORS.length]
+  }))), /*#__PURE__*/React.createElement(Tooltip, {
+    contentStyle: {
+      background: 'var(--surface)',
+      border: '1px solid var(--border)',
+      borderRadius: 3
+    }
+  }), /*#__PURE__*/React.createElement(Legend, null)))), /*#__PURE__*/React.createElement("div", {
+    className: "chart-panel"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "panel-title"
+  }, "Top Defects Ranked"), data.by_type.length === 0 ? /*#__PURE__*/React.createElement(Empty, {
+    msg: "No data"
+  }) : /*#__PURE__*/React.createElement("div", null, data.by_type.slice(0, 20).map((d, i) => /*#__PURE__*/React.createElement("div", {
+    key: d.name,
+    style: {
+      display: 'flex',
+      alignItems: 'center',
+      gap: 10,
+      padding: '6px 0',
+      borderBottom: '1px solid var(--border)'
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "mono",
+    style: {
+      color: 'var(--text3)',
+      fontSize: 11,
+      minWidth: 20
+    }
+  }, "#", i + 1), /*#__PURE__*/React.createElement("div", {
+    style: {
+      flex: 1,
+      position: 'relative'
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      position: 'absolute',
+      left: 0,
+      top: 0,
+      height: '100%',
+      width: `${d.count / data.by_type[0].count * 100}%`,
+      background: 'var(--surface2)',
+      borderRadius: 2
+    }
+  }), /*#__PURE__*/React.createElement("span", {
+    style: {
+      position: 'relative',
+      fontSize: 13
+    }
+  }, d.name)), /*#__PURE__*/React.createElement("span", {
+    className: "mono",
+    style: {
+      color: 'var(--accent)',
+      fontSize: 14,
+      minWidth: 40,
+      textAlign: 'right'
+    }
+  }, d.count))))))), !data && !loading && /*#__PURE__*/React.createElement(Empty, {
+    msg: "Select filters and click LOAD"
+  })));
+}
+
+/* ── EXECUTIVE DASHBOARD ── */
+function Executive() {
+  const {
+    data: floors
+  } = useApi('/floors');
+  const [floorId, setFloorId] = useState('');
+  const [stats, setStats] = useState([]);
+  const [countdown, setCountdown] = useState(30);
+  const [loading, setLoading] = useState(false);
+  const [cells, setCells] = useState([]);
+  const [globalThresh, setGlobalThresh] = useState({ good: 3, watch: 8 });
+  async function load() {
+    setLoading(true);
+    try {
+      let url = '/executive/stats';
+      if (floorId) url += '?floor_id=' + floorId;
+      const d = await api(url);
+      setStats(d);
+      setCountdown(30);
+    } catch {} finally {
+      setLoading(false);
+    }
+  }
+  useEffect(() => {
+    api('/cells').then(setCells).catch(() => {});
+    api('/thresholds').then(t => setGlobalThresh(t.global || { good: 3, watch: 8 })).catch(()=>{});
+  }, []);
+  useEffect(() => {
+    load();
+  }, [floorId]);
+  useEffect(() => {
+    const t = setInterval(() => setCountdown(c => {
+      if (c <= 1) {
+        load();
+        return 30;
+      }
+      return c - 1;
+    }), 1000);
+    return () => clearInterval(t);
+  }, [floorId]);
+  const overall = stats.length > 0 ? {
+    totalDefects: stats.reduce((s, c) => s + c.total_defects, 0),
+    totalChecked: stats.reduce((s, c) => s + c.total_checked, 0),
+    totalRequired: stats.reduce((s, c) => s + c.qty_required, 0),
+    activeCells: stats.filter(c => c.open_jobs > 0).length
+  } : null;
+  const overallRate = overall && overall.totalChecked > 0 ? (overall.totalDefects / overall.totalChecked * 100).toFixed(1) : null;
+  function statusOf(c) {
+    if (c.total_checked === 0) return 'nodata';
+    const r = c.defect_rate;
+    const tg = c.threshold_good != null ? c.threshold_good : 3;
+    const tw = c.threshold_watch != null ? c.threshold_watch : 8;
+    if (r <= tg) return 'good';
+    if (r <= tw) return 'watch';
+    return 'alert';
+  }
+  const floorMap = Object.fromEntries((floors || []).map(f => [f.id, f.name]));
+  return /*#__PURE__*/React.createElement("div", {
+    className: "page grid-bg",
+    style: {
+      minHeight: '100vh'
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "topnav"
+  }, /*#__PURE__*/React.createElement(Link, {
+    to: "/",
+    className: "brand"
+  }, "TYNOR ", /*#__PURE__*/React.createElement("span", null, "EXEC")), /*#__PURE__*/React.createElement("div", {
+    className: "field",
+    style: {
+      marginBottom: 0,
+      marginLeft: 8
+    }
+  }, /*#__PURE__*/React.createElement("select", {
+    value: floorId,
+    onChange: e => setFloorId(e.target.value),
+    style: {
+      height: 32,
+      padding: '0 8px',
+      background: 'var(--surface2)',
+      border: '1px solid var(--border2)',
+      borderRadius: 3,
+      color: 'var(--text)',
+      fontFamily: 'var(--font-body)',
+      outline: 'none'
+    }
+  }, /*#__PURE__*/React.createElement("option", {
+    value: ""
+  }, "All Floors"), (floors || []).map(f => /*#__PURE__*/React.createElement("option", {
+    key: f.id,
+    value: f.id
+  }, f.name)))), /*#__PURE__*/React.createElement("div", {
+    className: "nav-spacer"
+  }), /*#__PURE__*/React.createElement("span", {
+    className: "countdown"
+  }, "\u21BB ", countdown, "s"), /*#__PURE__*/React.createElement("button", {
+    className: "btn sm",
+    style: {
+      marginLeft: 8
+    },
+    onClick: load
+  }, "\u27F3 REFRESH"), /*#__PURE__*/React.createElement(ThemeToggle, null)), /*#__PURE__*/React.createElement("div", {
+    className: "container",
+    style: {
+      padding: '16px'
+    }
+  }, overall && /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'grid',
+      gridTemplateColumns: 'repeat(auto-fill,minmax(160px,1fr))',
+      gap: 10,
+      marginBottom: 20
+    }
+  }, [['Overall Rate', overallRate ? overallRate + '%' : 'N/A', overallRate === null ? 'var(--text2)' : parseFloat(overallRate) <= 3 ? 'var(--green)' : parseFloat(overallRate) <= 8 ? 'var(--amber)' : 'var(--red)'], ['Total Pieces', overall.totalChecked.toLocaleString(), 'var(--accent)'], ['Total Defects', overall.totalDefects.toLocaleString(), 'var(--amber)'], ['Active Cells', overall.activeCells + ' / ' + stats.length, 'var(--accent2)']].map(([l, v, c]) => /*#__PURE__*/React.createElement("div", {
+    key: l,
+    className: "stat-tile",
+    style: {
+      borderLeftColor: c
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "label"
+  }, l), /*#__PURE__*/React.createElement("div", {
+    className: "value",
+    style: {
+      color: c,
+      fontSize: 24
+    }
+  }, v)))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      gap: 16,
+      marginBottom: 16,
+      flexWrap: 'wrap'
+    }
+  }, [[' green', `≤ ${globalThresh.good}% GOOD`], ['amber', `${globalThresh.good}–${globalThresh.watch}% WATCH`], ['red', `> ${globalThresh.watch}% ALERT`]].map(([c, l]) => /*#__PURE__*/React.createElement("div", {
+    key: c,
+    style: {
+      display: 'flex',
+      alignItems: 'center',
+      gap: 6
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: `led ${c}`
+  }), /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontFamily: 'var(--font-h)',
+      fontSize: 10,
+      letterSpacing: '0.12em',
+      color: 'var(--text2)'
+    }
+  }, l)))), loading && stats.length === 0 ? /*#__PURE__*/React.createElement(Loading, null) : /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'grid',
+      gridTemplateColumns: 'repeat(auto-fill,minmax(200px,1fr))',
+      gap: 12
+    }
+  }, stats.length === 0 && /*#__PURE__*/React.createElement(Empty, {
+    msg: "No cells found"
+  }), stats.map(c => {
+    const s = statusOf(c);
+    const statusLabel = s === 'nodata' ? 'NO DATA' : s === 'good' ? 'GOOD' : s === 'watch' ? 'WATCH' : 'ALERT';
+    return /*#__PURE__*/React.createElement("div", {
+      key: c.cell_id,
+      className: `cell-card ${s === 'nodata' ? '' : s}`
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: 6,
+        marginBottom: 4
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      className: `led ${s === 'nodata' ? 'gray' : s}`
+    }), /*#__PURE__*/React.createElement("span", {
+      style: {
+        fontFamily: 'var(--font-h)',
+        fontSize: 13,
+        fontWeight: 800,
+        letterSpacing: '0.06em',
+        flex: 1
+      }
+    }, c.cell_name), /*#__PURE__*/React.createElement("span", {
+      className: `badge ${s === 'nodata' ? 'gray' : s === 'good' ? 'green' : s === 'watch' ? 'amber' : 'red'}`
+    }, statusLabel)), c.shift && /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontFamily: 'var(--font-h)',
+        fontSize: 10,
+        letterSpacing: '0.12em',
+        color: 'var(--text3)',
+        marginBottom: 8
+      }
+    }, "SHIFT ", c.shift, " ", floorMap[c.floor_id] ? '· ' + floorMap[c.floor_id] : ''), /*#__PURE__*/React.createElement("div", {
+      className: `hero${s === 'nodata' ? ' gray' : ''}`,
+      style: {
+        color: s === 'nodata' ? 'var(--text3)' : undefined
+      }
+    }, s === 'nodata' ? '—' : c.defect_rate.toFixed(1) + '%'), /*#__PURE__*/React.createElement("div", {
+      className: "stat-grid"
+    }, [['Checked', c.total_checked], ['Defects', c.total_defects], ['Required', c.qty_required], ['Jobs Open', c.open_jobs]].map(([l, v]) => /*#__PURE__*/React.createElement("div", {
+      key: l,
+      className: "sg-item"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "sg-label"
+    }, l), /*#__PURE__*/React.createElement("div", {
+      className: "sg-val"
+    }, v)))), c.qi_name && /*#__PURE__*/React.createElement("div", {
+      style: {
+        marginTop: 10,
+        fontFamily: 'var(--font-h)',
+        fontSize: 10,
+        letterSpacing: '0.1em',
+        color: 'var(--text3)',
+        borderTop: '1px solid var(--border)',
+        paddingTop: 6
+      }
+    }, "QI: ", c.qi_name));
+  }))));
+}
+
+/* ── APP ROOT ── */
+function App() {
+  const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'dark');
+  const toggle = () => setTheme(t => {
+    const n = t === 'dark' ? 'light' : 'dark';
+    localStorage.setItem('theme', n);
+    return n;
+  });
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+  }, [theme]);
+  return /*#__PURE__*/React.createElement(ThemeCtx.Provider, {
+    value: {
+      theme,
+      toggle
+    }
+  }, /*#__PURE__*/React.createElement(HashRouter, null, /*#__PURE__*/React.createElement(Routes, null, /*#__PURE__*/React.createElement(Route, {
+    path: "/",
+    element: /*#__PURE__*/React.createElement(Home, null)
+  }), /*#__PURE__*/React.createElement(Route, {
+    path: "/qi",
+    element: /*#__PURE__*/React.createElement(QIApp, null)
+  }), /*#__PURE__*/React.createElement(Route, {
+    path: "/exec",
+    element: /*#__PURE__*/React.createElement(Executive, null)
+  }), /*#__PURE__*/React.createElement(Route, {
+    path: "/admin",
+    element: /*#__PURE__*/React.createElement(AdminPanel, null)
+  }), /*#__PURE__*/React.createElement(Route, {
+    path: "/reports",
+    element: /*#__PURE__*/React.createElement(Reports, null)
+  }))));
+}
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(/*#__PURE__*/React.createElement(App, null));
+</script>
+
+</body>
+</html>
